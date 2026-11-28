@@ -86,6 +86,47 @@
     const b = new Uint8Array(buf);
     return crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12));
   }
+  /* Fotos de los avisos (carteles/) y vídeos (videos/): en el repositorio público solo están cifrados (.enc)
+     y se abren con la clave que Supabase da a socios y directiva (Marta, 28-nov: sin código no se puede ver nada).
+     Al pintar la app, src="carteles/x.jpg" se cambia por data-csrc y aquí se pone la copia descifrada. */
+  const MEDIA_RE = /\b(src|poster|href)="((?:carteles|videos)\/[^"#?]+)"/g;
+  const medias = new Map();
+  function media(p){
+    if(!medias.has(p)) medias.set(p, (async () => {
+      await ready; const k = await claveApp(); if(!k) throw 0;
+      const r = await fetch(p + ".enc"); if(!r.ok) throw 0;
+      const tipo = /\.mp4$/i.test(p) ? "video/mp4" : /\.png$/i.test(p) ? "image/png" : "image/jpeg";
+      return URL.createObjectURL(new Blob([await descifrar(k, await r.arrayBuffer())], { type: tipo }));
+    })().catch(() => { medias.delete(p); return null; }));
+    return medias.get(p);
+  }
+  const ATR = { csrc: "src", cposter: "poster", chref: "href" };
+  function ponerMedia(el, d){ const p = el.getAttribute("data-" + d); el.removeAttribute("data-" + d); media(p).then(u => { if(u) el.setAttribute(ATR[d], u); }); }
+  const verVideo = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ verVideo.unobserve(e.target); if(e.target.hasAttribute("data-csrc")) ponerMedia(e.target, "csrc"); } }), { rootMargin: "300px" }) : null;
+  function ponerMedios(root){
+    root.querySelectorAll("[data-csrc],[data-cposter],[data-chref]").forEach(el => {
+      for(const d in ATR){
+        if(!el.hasAttribute("data-" + d)) continue;
+        if(d === "csrc" && el.tagName === "VIDEO" && verVideo) verVideo.observe(el); // los vídeos solo se bajan cuando se ven en pantalla
+        else ponerMedia(el, d);
+      }
+    });
+  }
+  // Si tocan ▶ antes de que el vídeo esté listo, se espera y se pone en marcha
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest(".vplay"); if(!b) return;
+    const v = b.parentNode.querySelector("video"); if(!v || v.getAttribute("src")) return;
+    const p = v.getAttribute("data-csrc"); if(p){ v.removeAttribute("data-csrc"); if(verVideo) verVideo.unobserve(v); media(p).then(u => { if(u){ v.setAttribute("src", u); v.play().catch(() => {}); } }); }
+    else { const t = setInterval(() => { if(v.getAttribute("src")){ clearInterval(t); v.play().catch(() => {}); } }, 200); setTimeout(() => clearInterval(t), 30000); }
+  }, true);
+  const innerDesc = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+  Object.defineProperty(Element.prototype, "innerHTML", { configurable: true, enumerable: innerDesc.enumerable, get(){ return innerDesc.get.call(this); }, set(v){
+    const hay = typeof v === "string" && (v.includes("carteles/") || v.includes("videos/"));
+    if(hay) v = v.replace(MEDIA_RE, (m, a, p) => 'data-c' + a + '="' + p + '"');
+    innerDesc.set.call(this, v);
+    if(hay) ponerMedios(this);
+  }});
+
   let privadoP = null;
   window.contenidoPrivado = function(){
     if(!privadoP) privadoP = (async () => {
