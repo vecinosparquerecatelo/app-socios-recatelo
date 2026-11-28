@@ -1072,7 +1072,7 @@ const AVISOS_NUEVOS=["aviso-senal-paso-cebra-isaac-diaz-pardo","aviso-bolardo-is
 function avisoNuevo(id){ if(!AVISOS_NUEVOS.includes(id)) return false; try{ return !localStorage.getItem("recatelo-aviso-visto-"+id); }catch(_){ return false; } }
 document.addEventListener("click", e=>{ const a=e.target.closest("article"), d=a&&a.querySelector("[data-avnuevo]"); if(d){ try{ localStorage.setItem("recatelo-aviso-visto-"+d.dataset.avnuevo,"1"); }catch(_){} d.remove(); } }, true);
 // Carpetas de fotos con punto rojo hasta que cada socio las abre (Marta, 27-nov)
-const CARPETAS_NUEVAS=["Fotos denuncia","Curso de cestería tradicional 2025"];
+const CARPETAS_NUEVAS=["Fotos denuncia","Curso de cestería tradicional 2025","Cantos de taberna"];
 function carpetaNueva(a){ if(!CARPETAS_NUEVAS.includes(a)) return false; const k="recatelo-carpeta-vista-27nov-"+a; if(S.tab==="fotos"&&S.filter.fotos===a){ try{ localStorage.setItem(k,"1"); }catch(_){} return false; } try{ return !localStorage.getItem(k); }catch(_){ return false; } }
 function docNuevo(id){ if(!DOCS_NUEVOS.includes(id)) return false; try{ return !localStorage.getItem("recatelo-doc-visto-"+id); }catch(_){ return false; } }
 // Vídeos de «Cómo usar la app»: el botón grande ▶ arranca el vídeo y desaparece
