@@ -2326,6 +2326,9 @@ async function votar(enc, i){
 }
 async function startVotos(){
   if(!S.db||!S.uid) return;
+  // 28-nov: Marta quitó Encuestas y pidió no dejar los votos guardados: al entrar la directiva se borran todos una vez
+  if(S.canEdit){ let hecho=false; try{ hecho=!!localStorage.getItem("recatelo-votos-borrados-28nov"); }catch(_){}
+    if(!hecho) S.db.collection("votos").get().then(async snap=>{ for(const d of snap.docs){ try{ await S.db.doc("votos/"+d.id).delete(); }catch(_){} } try{ localStorage.setItem("recatelo-votos-borrados-28nov","1"); }catch(_){} }).catch(()=>{}); }
   S.db.doc("votos/"+S.uid).onSnapshot(snap=>{ S.votos=snap.exists?snap.data():null; renderDatos(); },()=>{});
   if(S.canEdit) S.db.collection("votos").onSnapshot(async snap=>{
     S.votosAll=snap.docs.map(d=>({uid:d.id,...d.data()}));
