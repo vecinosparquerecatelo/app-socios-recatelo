@@ -2564,8 +2564,11 @@ function colIcon(id){
 window.sinAvisos = () => !!(S.uid && !S.canEdit && S.consent && S.consent.comunicaciones===false);
 let RENDER_PEND=false;
 function escribiendo(){ const a=document.activeElement; return !!(a && a.closest && a.closest("#main, #sheet-root") && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
-function renderDatos(){ if(escribiendo()){ RENDER_PEND=true; return; } render(); }
-document.addEventListener("focusout", ()=>{ if(!RENDER_PEND) return; setTimeout(()=>{ if(RENDER_PEND && !escribiendo()){ RENDER_PEND=false; render(); } }, 1500); });
+/* Vídeo empezado en pantalla (Marta, 28-nov: el vídeo de Rosalía se cortaba): cada 30 s la app refresca los datos y volvía a pintar la pantalla, y eso cortaba el vídeo. Mientras haya un vídeo empezado y sin terminar, se espera a que acabe. */
+function videoEmpezado(){ return [...document.querySelectorAll("#main video")].some(v=>v.currentTime>0&&!v.ended); }
+function renderDatos(){ if(escribiendo()||videoEmpezado()){ RENDER_PEND=true; return; } render(); }
+document.addEventListener("focusout", ()=>{ if(!RENDER_PEND) return; setTimeout(()=>{ if(RENDER_PEND && !escribiendo() && !videoEmpezado()){ RENDER_PEND=false; render(); } }, 1500); });
+document.addEventListener("ended", e=>{ if(e.target.tagName!=="VIDEO"||!RENDER_PEND) return; setTimeout(()=>{ if(RENDER_PEND && !escribiendo() && !videoEmpezado()){ RENDER_PEND=false; render(); } }, 1500); }, true);
 function render(){
   RENDER_PEND=false;
   let html = "";
