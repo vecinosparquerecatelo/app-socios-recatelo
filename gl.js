@@ -16,6 +16,7 @@ window.GL_DICT = {
 "Otras noticias":"Outras noticias",
 "Lo que han publicado los periódicos, la radio, la televisión y las instituciones sobre nuestra asociación y nuestro barrio. Pulsa en cada noticia para leerla.":"O que publicaron os xornais, a radio, a televisión e as institucións sobre a nosa asociación e o noso barrio. Preme en cada noticia para lela.",
 "📰 Leer la noticia":"📰 Ler a noticia",
+"Entrega de premios del II Certamen Fotográfico Kósima Llamas, el 27 de noviembre en la Biblioteca Pública de Lugo.":"Entrega de premios do II Certame Fotográfico Kósima Llamas, o 27 de novembro na Biblioteca Pública de Lugo.",
 "📄 Informe":"📄 Informe",
 "📷 Fotos":"📷 Fotos",
 "📷 Fotos ({0})":"📷 Fotos ({0})",
