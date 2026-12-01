@@ -3290,7 +3290,8 @@ async function cargarPrivado(){
     let ultima=0;
     /* Navidad: la rama se queda fija en todas las pestañas; lo que cae y los cascabeles, solo en Inicio (Marta, 1-dic) */
     const ramaFija=()=>{ if(!NV||!Element.prototype.animate||document.querySelector(".rama-otono")) return; const ra=document.createElement("div"); ra.className="rama-otono"; ra.setAttribute("aria-hidden","true"); ra.innerHTML=RM; const sv=ra.querySelector("svg"); if(sv){ sv.style.transformOrigin="0 0"; sv.style.transform="rotate(3.6deg)"; } document.body.appendChild(ra);
-      ra.animate([{opacity:0},{opacity:.95}],{duration:1600,easing:"ease-in-out",fill:"forwards"}); };
+      ra.animate([{opacity:0},{opacity:.95}],{duration:1600,easing:"ease-in-out",fill:"forwards"});
+      if(sv) sv.animate(Array.from({length:37},(_,i)=>({transform:"rotate("+(3.6+1*Math.sin(i/36*2*Math.PI)).toFixed(3)+"deg)"})),{duration:9000,iterations:Infinity,easing:"linear"}); };
     const enInicio=tab=>{ try{ return (tab||S.tab)==="inicio"; }catch(_){ return true; } };
     window.hojasOtono=(tab)=>{ if(navidad){ if(enInicio(tab)){ if(tab) pendiente=true; campanas(); setTimeout(campanas,400); } else pendiente=false; } if(navidad){ ramaFija(); if(!enInicio(tab)){ document.querySelectorAll(".hoja-cae").forEach(e=>{ try{ e.getAnimations().forEach(x=>x.cancel()); }catch(_){} e.remove(); }); ultima=0; return; } } else if(tab && !["inicio","mercadillo","bic"].includes(tab)) return; const t=Date.now(); if(t-ultima<15000) return; ultima=t; setTimeout(lanzar,300); };
     const alCargar=()=>{ try{ if(!navidad && typeof S!=="undefined" && S.uid && !["inicio","mercadillo","bic"].includes(S.tab)) return; }catch(_){} window.hojasOtono(); };
