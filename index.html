@@ -3399,12 +3399,18 @@ async function cargarPrivado(){
       let masN=""; [6,58,112,166,220,274,326].forEach((x,i)=>{ masN+=lazo(x,ybajo(x)+1,.8-.25*x/330); });
       masN+=campanaLazo(95,ybajo(95)-2,5,.8)+campanaLazo(160,ybajo(160)-2,6,.75)+campanaLazo(222,ybajo(222)-2,7,.8)+campanaLazo(292,ybajo(292)-2,4,.75)+cascColg(335,ybajo(335)-2,3,.5);
       /* la rama publicada (guirnalda verde + luces), sin bolas ni piñas, con lazos, campanitas, bastones, acebo, cascanueces y perlas azul marino (Marta, 2-dic) */
+      /* luces y perlas enrolladas alrededor de la rama: la vuelta de detrás queda tapada por la rama */
+      const enrollar=(P,ph,paso,fn)=>{ let fr="", bk=""; for(let x=-6;x<=332;x+=paso){ const a=2*Math.PI*x/P+ph, A=(ybajo(x)-ytop(x))/2+1.2, y=ymid(x)+A*Math.sin(a); if(Math.cos(a)>0) fr+=fn(x,y,true); else bk+=fn(x,y,false); } return [bk,fr]; };
+      const vueltas=()=>{ let i=0; const L=enrollar(30,0,1.2,(x,y,f)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r=".35" fill="#c9ced1" opacity="${f?.85:.5}"/>`);
+        const Lz=enrollar(30,0,5.4,(x,y,f)=>f?luz(x,y,i++,"lzgR"):"");
+        const Pr=enrollar(30,Math.PI,2.7,(x,y,f)=>perla(x,y,(1.6-.45*Math.max(0,x)/330).toFixed(2)));
+        return [L[0]+Pr[0], L[1]+Pr[1]+LZG("lzgR")+Lz[1]]; };
       const ramaV=()=>{ let cg=""; for(let i=1;i<PG.length;i++){ const [fx,fy]=fondo(PG[i-1],PG[i]); cg+= i%2?campanaLazo(fx,fy-1,3,.7):lazo(fx,fy+2,.7); }
-        const P=PG.filter(x=>x>=0&&x<=340); let pr=PERLAG; for(let i=1;i<P.length;i++){ const r=1.8-.5*P[i]/340; pr+=cadena(P[i-1],ybajo(P[i-1])+2,P[i],ybajo(P[i])+2,30-8*P[i]/340,r.toFixed(2),r*2.2); }
-        return base+TERC+nieve(20,3.6,12)+nieve(64,7.6,10)+nieve(130,14.8,13)+nieve(205,23.4,9)+nieve(255,26.4,11)+nieve(300,26.6,8)
-          +espumillon(PG,9,VERDES,10,3,4.5,1.5)+pr+masN+cg+nudos+acebo(198,-2,-80,.5)+acebo(322,16,-40,.5)+acebo(95,ybajo(95)+4,20,.4)+acebo(250,ybajo(250)+4,-20,.4)
+        const pr=PERLAG, [vb,vf]=vueltas(), ab=base.indexOf(">")+1;
+        return base.slice(0,ab)+PERLAG+vb+base.slice(ab)+TERC+nieve(20,3.6,12)+nieve(64,7.6,10)+nieve(130,14.8,13)+nieve(205,23.4,9)+nieve(255,26.4,11)+nieve(300,26.6,8)
+          +espumillon(PG,9,VERDES,10,3,4.5,1.5)+masN+cg+nudos+acebo(198,-2,-80,.5)+acebo(322,16,-40,.5)+acebo(95,ybajo(95)+4,20,.4)+acebo(250,ybajo(250)+4,-20,.4)
           +campanaLazo(118,ybajo(118)-2,7,.6)+campanaLazo(240,ybajo(240)-2,6,.6)+cascColg(52,ybajo(52)-2,4,.5)+cascColg(178,ybajo(178)-2,5,.5)
-          +bastColg(70,ybajo(70)-2,3,.7)+bastColg(140,ybajo(140)-2,4,.75)+bastColg(205,ybajo(205)-2,3,.7)+bastColg(270,ybajo(270)-2,5,.75)+lucesRama()+"</svg>"; };
+          +bastColg(70,ybajo(70)-2,3,.7)+bastColg(140,ybajo(140)-2,4,.75)+bastColg(205,ybajo(205)-2,3,.7)+bastColg(270,ybajo(270)-2,5,.75)+vf+"</svg>"; };
       const ramaN=()=>base+TERC+ramitas()+nieve(20,3.6,12)+nieve(64,7.6,10)+nieve(130,14.8,13)+nieve(205,23.4,9)+nieve(255,26.4,11)+nieve(300,26.6,8)+perlasRama()+masN
         +campanaLazo(118,ybajo(118)-2,7,.6)+campanaLazo(240,ybajo(240)-2,6,.6)+cascColg(52,ybajo(52)-2,4,.5)+cascColg(178,ybajo(178)-2,5,.5)+cascColg(300,ybajo(300)-2,4,.45)
         +bastColg(70,ybajo(70)-2,3,.7)+bastColg(140,ybajo(140)-2,4,.75)+bastColg(205,ybajo(205)-2,3,.7)+bastColg(270,ybajo(270)-2,5,.75)+lucesRama2()+"</svg>";
