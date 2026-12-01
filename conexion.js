@@ -610,6 +610,34 @@
     el.innerHTML = `<section class="card"><h3>Sin activar la app (${faltan.length})</h3><ul style="list-style:none;margin:0;padding:0">${filas || `<li class="acc-small">Todos los socios con código han activado la app.</li>`}</ul></section>`;
     el.querySelectorAll("[data-wa]").forEach(b => b.onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(mensaje(b.dataset.n, b.dataset.wa)), "_blank", "noopener"));
   };
+  // Pestaña Asamblea 15 diciembre (solo directiva): un botón de WhatsApp privado por cada socio con código activo y teléfono en Mis datos
+  window.cargarAsambleaWA = async (el, msg) => {
+    const [r1, r2, r3] = await Promise.all([sb.rpc("nombres_codigos"), sb.rpc("listar_codigos"), sb.from("docs").select("id,data").eq("coll", "socios").limit(2000)]);
+    if(!el.isConnected) return;
+    if(r1.error || r2.error || r3.error){ el.innerHTML = `<p class="body">${window.IDIOMA === "gl" ? "Non se pode mostrar a lista agora mesmo. Proba de novo nun anaco." : "No se puede mostrar la lista ahora mismo. Inténtalo de nuevo en un rato."}</p>`; return; }
+    const G = window.IDIOMA === "gl";
+    const ficha = {}; (r3.data || []).forEach(d => { ficha[d.id] = d.data || {}; });
+    const tel = t => { let n = String(t || "").replace(/\D/g, ""); if(n.startsWith("0034")) n = n.slice(2); if(n.length === 9 && /^[6789]/.test(n)) n = "34" + n; return n.length >= 11 ? n : ""; };
+    const usuarios = {}; (r1.data || []).forEach(u => { (usuarios[u.codigo] = usuarios[u.codigo] || []).push(u.user_id); });
+    const clave = v => String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const activos = (Array.isArray(r2.data) ? r2.data : []).filter(k => k.activo).sort((a, b) => clave(a.nombre).localeCompare(clave(b.nombre)));
+    // Nunca sale nadie con un código bloqueado, aunque haya entrado con el código de otra persona (Marta, 1-dic: «Bloquea a Igor»)
+    const normN = v => clave(v).replace(/[^a-z0-9ñ]+/g, " ").trim();
+    const bloqueados = (Array.isArray(r2.data) ? r2.data : []).filter(k => !k.activo).map(k => normN(k.nombre)).filter(Boolean);
+    const esBloqueado = n => { n = normN(n); return !!n && bloqueados.some(b => b === n || (b.split(" ")[0] === n.split(" ")[0] && (b.split(" ")[1] || "") === (n.split(" ")[1] || ""))); };
+    const vistos = new Set(), con = [], sin = [];
+    activos.forEach(k => {
+      const tels = []; (usuarios[k.codigo] || []).forEach(uid => { const f = ficha[uid] || {}, n = tel(f.telefono); if(esBloqueado(f.nombre)) return; if(n && !vistos.has(n)){ vistos.add(n); tels.push({ n, nombre: f.nombre || k.nombre }); } });
+      if(tels.length) tels.forEach(t => con.push({ k, ...t })); else sin.push(k);
+    });
+    const hecho = n => { try{ return !!localStorage.getItem("recatelo-asamblea-wa-" + n); }catch(_){ return false; } };
+    const fila = x => `<li style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0">
+        <span><strong>${escH(x.nombre)}</strong><br><span class="acc-small">+${escH(x.n)}</span></span>
+        <a class="btn small" style="background:${hecho(x.n) ? "var(--muted)" : "#1f8a4c"};border-color:transparent;color:#fff" href="https://wa.me/${escH(x.n)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" data-asamtel="${escH(x.n)}">${hecho(x.n) ? (G ? "✓ Enviado · outra vez" : "✓ Enviado · otra vez") : "Enviar por WhatsApp"}</a></li>`;
+    el.innerHTML = `<section class="card"><h3>${G ? "Enviar a cada socio por WhatsApp privado" : "Enviar a cada socio por WhatsApp privado"} (${con.length})</h3><p class="meta" style="margin:0 0 6px">${G ? "Só o ve a directiva. Socios con código activo e teléfono en «Os meus datos». Ao tocar ábrese o seu chat coa mensaxe escrita; só tes que darlle a enviar. Os que xa tocaches quedan en gris." : "Solo lo ve la directiva. Socios con código activo y teléfono en «Mis datos». Al tocar se abre su chat con el mensaje escrito; solo tienes que darle a enviar. Los que ya tocaste quedan en gris."}</p><ul style="list-style:none;margin:0;padding:0">${con.map(fila).join("") || `<li class="acc-small">${G ? "Ninguén ten teléfono aínda." : "Nadie tiene teléfono todavía."}</li>`}</ul></section>
+      ${sin.length ? `<section class="card"><h3>${G ? "Con código activo pero sen teléfono" : "Con código activo pero sin teléfono"} (${sin.length})</h3><ul style="list-style:none;margin:0;padding:0">${sin.map(k => `<li style="border-top:1px solid var(--line);padding:6px 0"><strong>${escH(k.nombre)}</strong> <span class="acc-small">· ${G ? "código" : "código"} ${escH(k.codigo)}</span></li>`).join("")}</ul></section>` : ""}`;
+    el.querySelectorAll("[data-asamtel]").forEach(b => b.addEventListener("click", () => { try{ localStorage.setItem("recatelo-asamblea-wa-" + b.dataset.asamtel, "1"); }catch(_){} b.style.background = "var(--muted)"; b.textContent = G ? "✓ Enviado · outra vez" : "✓ Enviado · otra vez"; }));
+  };
   // Pestaña Mi cuenta > «Códigos compartidos» (solo directiva): quién entró con el código de otro
   window.cargarCompartidos = async (el) => {
     const [r1, r2, r3] = await Promise.all([sb.rpc("nombres_codigos"), sb.rpc("listar_codigos"), sb.from("docs").select("id,data").eq("coll", "socios").limit(2000)]);
