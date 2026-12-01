@@ -3365,7 +3365,7 @@ async function cargarPrivado(){
             if(x<0||x>345) continue; w+=(w?" L":"M")+x.toFixed(1)+" "+sy.toFixed(1); if(k%3===1) o+=luz(x,sy,i++,"lzgR"); } }
         return LZG("lzgR")+`<path d="${w}" ${HILO}/>`+o; };
       /* el «poste» de la izquierda: el hilo de luces sube enrollado en espiral, como en un quiosco */
-      const lucesLat=H=>{ let o="", w="", i=0; for(let y=0;y<H;y+=2){ const x=17+1.5*Math.sin(y/60)+12*Math.sin(y/46*2*Math.PI); w+=(w?" L":"M")+x.toFixed(1)+" "+y; if(y%14===0) o+=luz(x,y,i++,"lzgL"); } return LZG("lzgL")+`<path d="${w}" ${HILO}/>`+o; };
+      const lucesLat=H=>{ let o="", w="", i=0; for(let y=0;y<H;y+=2){ const x=19+1.5*Math.sin(y/60)+14*Math.sin(y/46*2*Math.PI); w+=(w?" L":"M")+x.toFixed(1)+" "+y; if(y%14===0) o+=luz(x,y,i++,"lzgL"); } return LZG("lzgL")+`<path d="${w}" ${HILO}/>`+o; };
       /* bastones de caramelo */
       const BAST="M0 22 L0 4 C0 -3 9 -3 9 4";
       const baston=(x,y,s,r)=>`<g transform="translate(${x} ${y}) rotate(${r||0}) scale(${s})"><path d="${BAST}" stroke="#7c1a22" stroke-width="4.4" stroke-linecap="round" fill="none" opacity=".35"/><path d="${BAST}" stroke="#fffaf4" stroke-width="3.4" stroke-linecap="round" fill="none"/><path d="${BAST}" stroke="#d1232f" stroke-width="3.4" stroke-dasharray="2.2 2.4" fill="none"/></g>`;
@@ -3398,22 +3398,29 @@ async function cargarPrivado(){
       const perlasRama=()=>{ const P=[6,58,112,166,220,274,326]; let o=PERLAG; for(let i=1;i<P.length;i++){ const r=1.9-.5*P[i]/330; o+=cadena(P[i-1],ybajo(P[i-1])-1,P[i],ybajo(P[i])-1,26-8*P[i]/330,r.toFixed(2),r*2.2); } return o; };
       let masN=""; [6,58,112,166,220,274,326].forEach((x,i)=>{ masN+=lazo(x,ybajo(x)+1,.8-.25*x/330); });
       masN+=campanaLazo(95,ybajo(95)-2,5,.8)+campanaLazo(160,ybajo(160)-2,6,.75)+campanaLazo(222,ybajo(222)-2,7,.8)+campanaLazo(292,ybajo(292)-2,4,.75)+cascColg(335,ybajo(335)-2,3,.5);
+      /* la rama publicada (guirnalda verde + luces), sin bolas ni piñas, con lazos, campanitas, bastones, acebo, cascanueces y perlas azul marino (Marta, 2-dic) */
+      const ramaV=()=>{ let cg=""; for(let i=1;i<PG.length;i++){ const [fx,fy]=fondo(PG[i-1],PG[i]); cg+= i%2?campanaLazo(fx,fy-1,3,.7):lazo(fx,fy+2,.7); }
+        const P=PG.filter(x=>x>=0&&x<=340); let pr=PERLAG; for(let i=1;i<P.length;i++){ const r=1.8-.5*P[i]/340; pr+=cadena(P[i-1],ybajo(P[i-1])+2,P[i],ybajo(P[i])+2,30-8*P[i]/340,r.toFixed(2),r*2.2); }
+        return base+TERC+nieve(20,3.6,12)+nieve(64,7.6,10)+nieve(130,14.8,13)+nieve(205,23.4,9)+nieve(255,26.4,11)+nieve(300,26.6,8)
+          +espumillon(PG,9,VERDES,10,3,4.5,1.5)+pr+masN+cg+nudos+acebo(198,-2,-80,.5)+acebo(322,16,-40,.5)+acebo(95,ybajo(95)+4,20,.4)+acebo(250,ybajo(250)+4,-20,.4)
+          +campanaLazo(118,ybajo(118)-2,7,.6)+campanaLazo(240,ybajo(240)-2,6,.6)+cascColg(52,ybajo(52)-2,4,.5)+cascColg(178,ybajo(178)-2,5,.5)
+          +bastColg(70,ybajo(70)-2,3,.7)+bastColg(140,ybajo(140)-2,4,.75)+bastColg(205,ybajo(205)-2,3,.7)+bastColg(270,ybajo(270)-2,5,.75)+lucesRama()+"</svg>"; };
       const ramaN=()=>base+TERC+ramitas()+nieve(20,3.6,12)+nieve(64,7.6,10)+nieve(130,14.8,13)+nieve(205,23.4,9)+nieve(255,26.4,11)+nieve(300,26.6,8)+perlasRama()+masN
         +campanaLazo(118,ybajo(118)-2,7,.6)+campanaLazo(240,ybajo(240)-2,6,.6)+cascColg(52,ybajo(52)-2,4,.5)+cascColg(178,ybajo(178)-2,5,.5)+cascColg(300,ybajo(300)-2,4,.45)
         +bastColg(70,ybajo(70)-2,3,.7)+bastColg(140,ybajo(140)-2,4,.75)+bastColg(205,ybajo(205)-2,3,.7)+bastColg(270,ybajo(270)-2,5,.75)+lucesRama2()+"</svg>";
       const lateral=(()=>{ const H=2400; let n=7, o=""; const rnd=()=>{ n=(n*16807)%2147483647; return n/2147483647; };
-        const xs=y=>17+1.5*Math.sin(y/60);
-        for(let y=-6;y<=H;y+=1.1){ const x=xs(y); for(let h=0;h<13;h++){ const an=rnd()*Math.PI*2, l=5+rnd()*9; o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${(Math.cos(an)*l).toFixed(1)} ${(Math.sin(an)*l).toFixed(1)}" stroke="${VERDES[(h+Math.floor(y))%VERDES.length]}"/>`; } }
+        const xs=y=>19+1.5*Math.sin(y/60);
+        for(let y=-6;y<=H;y+=1.1){ const x=xs(y); for(let h=0;h<16;h++){ const an=rnd()*Math.PI*2, l=6+rnd()*11; o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${(Math.cos(an)*l).toFixed(1)} ${(Math.sin(an)*l).toFixed(1)}" stroke="${VERDES[(h+Math.floor(y))%VERDES.length]}"/>`; } }
         let d=""; const ac=(x,y,k)=>`<g transform="translate(${x.toFixed(1)} ${y})">${hojaAc(0,0,-80,.55)}${hojaAc(0,0,100,.55,"#4a8a4c")}${hojaAc(0,0,(k%2?-115:65),.45,"#356f3b")}${bayas(1,0,1.1)}</g>`;
         const sec=LZ?["acebo","lazo","acebo","camp","casc","acebo","lazo","acebo","camp","acebo"]:["acebo","bolaD","pina","acebo","casc","bolaR","acebo","pina","bolaP","acebo","bolaD","pina","acebo","bolaR"];
         for(let y=40, k=0;y<H;y+=48, k++){ const x=xs(y), t=sec[k%sec.length];
           d+= t==="acebo"?ac(x,y,k) : t==="lazo"?lazo(x+1,y-6,.62) : t==="camp"?campanaLazo(x+2,y-18,3,.62) : t==="casc"?`<g transform="translate(${(x-6).toFixed(1)} ${y-13}) scale(.6)">${CASC}</g>` : t==="pina"?`<g transform="translate(${(x+1).toFixed(1)} ${y-12}) scale(.85)">${pina(0,0,(k%2?8:-8))}</g>`
             : bola(x+2,y-8,4,t==="bolaD"?"#f6e3a1":t==="bolaR"?"#e2666b":"#ffffff",t==="bolaD"?"#b48a2c":t==="bolaR"?"#8a1f28":"#93a7b1","nl"+k,6); }
-        if(LZ){ d+=PERLAG; for(let y=20;y<H;y+=64) d+=cadena(xs(y)-12,y,xs(y+64)+12,y+64,-0,1.5,3.4); }
+        if(LZ){ d+=PERLAG; for(let y=20;y<H;y+=64) d+=cadena(xs(y)-16,y,xs(y+64)+16,y+64,-0,1.7,3.8); }
         if(LZ) for(let y=88;y<H;y+=144) d+=`<g transform="translate(${(xs(y)-3).toFixed(1)} ${y-6})">${baston(0,0,.7,(y/144)%2?-10:10)}</g>`+campanaLazo(xs(y+48)+4,y+40,3,.55);
-        return `<svg width="44" height="${H}" viewBox="0 0 44 ${H}" xmlns="http://www.w3.org/2000/svg" style="display:block;filter:drop-shadow(1px 0 1.5px rgba(0,0,0,.2))"><g stroke-width="1.5" stroke-linecap="round" fill="none">${o}</g>${d}</svg>`; })();
+        return `<svg width="48" height="${H}" viewBox="0 0 48 ${H}" xmlns="http://www.w3.org/2000/svg" style="display:block;filter:drop-shadow(1px 0 1.5px rgba(0,0,0,.2))"><g stroke-width="1.5" stroke-linecap="round" fill="none">${o}</g>${d}</svg>`; })();
       return {
-        C:{rama:LZ?ramaN():ramaC, lateral:LZ?lateral.slice(0,-6)+lucesLat(2400)+"</svg>":lateral, simb:{copo:copo("#fff"),copo2,punto,bolaR:bolita("#e2666b","#8a1f28","nfr"),bolaD:bolita("#f6e3a1","#b48a2c","nfd"),bolaP:bolita("#ffffff","#93a7b1","nfp"),bolaV:bolita("#9bd48f","#2f6b3a","nfv"),campana:campCae,reno,trineo,muneco,ramito,copoD:copo("#ecd27a"),casc:cascanueces,baston:bastonCae}, tam:{baston:[16,30],copo:[28,28],copo2:[25,25],copoD:[26,26],punto:[12,12],bolaR:[19,24],bolaD:[19,24],bolaP:[17,21],bolaV:[19,24],campana:[22,26],reno:[46,38],trineo:[38,26],muneco:[28,43],casc:[18,40],ramito:[40,26]},
+        C:{rama:LZ?ramaV():ramaC, lateral:LZ?lateral.slice(0,-6)+lucesLat(2400)+"</svg>":lateral, simb:{copo:copo("#fff"),copo2,punto,bolaR:bolita("#e2666b","#8a1f28","nfr"),bolaD:bolita("#f6e3a1","#b48a2c","nfd"),bolaP:bolita("#ffffff","#93a7b1","nfp"),bolaV:bolita("#9bd48f","#2f6b3a","nfv"),campana:campCae,reno,trineo,muneco,ramito,copoD:copo("#ecd27a"),casc:cascanueces,baston:bastonCae}, tam:{baston:[16,30],copo:[28,28],copo2:[25,25],copoD:[26,26],punto:[12,12],bolaR:[19,24],bolaD:[19,24],bolaP:[17,21],bolaV:[19,24],campana:[22,26],reno:[46,38],trineo:[38,26],muneco:[28,43],casc:[18,40],ramito:[40,26]},
            orden:["copo","bolaR","reno","copoD","bolaV","ramito","copo2","trineo","bolaD","copo","punto","bolaV","reno","campana","copoD","bolaR","copo2","ramito","muneco","copo","bolaD","trineo","punto","campana","copoD","reno","bolaP","ramito","copo2","bolaR","casc","copo","copo","bolaR","reno","copoD","bolaV","ramito","copo2","trineo","bolaD","copo","punto","bolaV","reno","campana","copoD","bolaR"]},
         A:{rama:ramaA, simb:{copo:copo("#fff"),copo2,punto,acebo:hojaCae,bayas:bayasCae}, tam:{copo:[22,22],copo2:[20,20],punto:[11,11],acebo:[30,18],bayas:[15,15]},
            orden:["copo","punto","copo2","acebo","punto","copo","bayas","copo2","punto","copo","punto","acebo","copo2","punto","copo","copo2","punto","bayas","copo","punto","copo2","acebo","punto","copo","copo2","punto"]},
@@ -3429,7 +3436,7 @@ async function cargarPrivado(){
       +((window.NAVIDAD_LUCES||"A")==="A"?".lz{animation:lzT var(--d) ease-in-out var(--r) infinite}"
         :".lz{opacity:0;animation:lzOn .5s ease-out calc(var(--i)*90ms + 1.2s) forwards,lzT var(--d) ease-in-out calc(var(--i)*90ms + 2s) infinite}"); }
     document.head.appendChild(st);
-    if(NV&&NV.lateral){ const gl=document.createElement("div"); gl.className="guirnalda-nav"; gl.setAttribute("aria-hidden","true"); gl.style.cssText="position:fixed;left:0;top:0;bottom:0;width:44px;overflow:hidden;pointer-events:none;z-index:2147482998"; gl.innerHTML=NV.lateral; st.textContent+="@media (max-width:820px){.wrap{padding-left:max(42px,env(safe-area-inset-left,0px))!important}#inst-top{margin-left:-26px}}"; const pon=()=>{ document.body.appendChild(gl); if(gl.animate) gl.animate([{opacity:0},{opacity:1}],{duration:2500,easing:"ease-in-out",fill:"both"}); }; if(document.body) pon(); else addEventListener("DOMContentLoaded",pon); }
+    if(NV&&NV.lateral){ const gl=document.createElement("div"); gl.className="guirnalda-nav"; gl.setAttribute("aria-hidden","true"); gl.style.cssText="position:fixed;left:0;top:0;bottom:0;width:48px;overflow:hidden;pointer-events:none;z-index:2147482998"; gl.innerHTML=NV.lateral; st.textContent+="@media (max-width:820px){.wrap{padding-left:max(44px,env(safe-area-inset-left,0px))!important}#inst-top{margin-left:-28px}}"; const pon=()=>{ document.body.appendChild(gl); if(gl.animate) gl.animate([{opacity:0},{opacity:1}],{duration:2500,easing:"ease-in-out",fill:"both"}); }; if(document.body) pon(); else addEventListener("DOMContentLoaded",pon); }
     const lanzar=()=>{ if(!Element.prototype.animate) return; let nCal=Math.floor(Math.random()*4), fin=0;
       const W=innerWidth, H=innerHeight;
       for(let i=0;i<ORD.length;i++){ const e=document.createElement("span"), k=ORD[i], f=0.85+Math.random()*0.35;
