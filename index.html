@@ -3391,17 +3391,25 @@ async function cargarPrivado(){
             f+=`<path d="M${mx.toFixed(1)} ${my.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#6b4423" stroke-width="${(1.6-.7*t).toFixed(1)}" stroke-linecap="round"/>`; o+=punta(x2,y2,b*180/Math.PI,sc*.8,k+1); } }
         return f+o; };
       const lucesRama2=()=>{ let o="", w="", i=0; for(let x=0;x<=330;x+=2){ const y=ymid(x)+((ybajo(x)-ytop(x))/2+3)*Math.sin(x/17*Math.PI); w+=(w?" L":"M")+x+" "+y.toFixed(1); if(x%10===4) o+=luz(x,y,i++,"lzgR"); } return LZG("lzgR")+`<path d="${w}" ${HILO}/>`+o; };
-      const ramaN=()=>base+TERC+ramitas()+nieve(20,3.6,12)+nieve(64,7.6,10)+nieve(130,14.8,13)+nieve(205,23.4,9)+nieve(255,26.4,11)+nieve(300,26.6,8)+mas
+      /* cadenas de perlas azul marino */
+      const perla=(x,y,r)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="url(#perlaAz)"/>`;
+      const PERLAG=`<defs><radialGradient id="perlaAz" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#c9d4f0"/><stop offset=".3" stop-color="#34498a"/><stop offset="1" stop-color="#0f1a3d"/></radialGradient></defs>`;
+      const cadena=(ax,ay,bx,by,sag,r,paso)=>{ const mx=(ax+bx)/2, my=Math.max(ay,by)+sag, L=Math.hypot(bx-ax,by-ay)+sag, n=Math.max(4,Math.round(L/paso)); let o=""; for(let k=0;k<=n;k++){ const t=k/n, x=(1-t)*(1-t)*ax+2*(1-t)*t*mx+t*t*bx, y=(1-t)*(1-t)*ay+2*(1-t)*t*my+t*t*by; o+=perla(x,y,r); } return o; };
+      const perlasRama=()=>{ const P=[6,58,112,166,220,274,326]; let o=PERLAG; for(let i=1;i<P.length;i++){ const r=1.9-.5*P[i]/330; o+=cadena(P[i-1],ybajo(P[i-1])-1,P[i],ybajo(P[i])-1,26-8*P[i]/330,r.toFixed(2),r*2.2); } return o; };
+      let masN=""; [6,58,112,166,220,274,326].forEach((x,i)=>{ masN+=lazo(x,ybajo(x)+1,.8-.25*x/330); });
+      masN+=campanaLazo(95,ybajo(95)-2,5,.8)+campanaLazo(160,ybajo(160)-2,6,.75)+campanaLazo(222,ybajo(222)-2,7,.8)+campanaLazo(292,ybajo(292)-2,4,.75)+cascColg(335,ybajo(335)-2,3,.5);
+      const ramaN=()=>base+TERC+ramitas()+nieve(20,3.6,12)+nieve(64,7.6,10)+nieve(130,14.8,13)+nieve(205,23.4,9)+nieve(255,26.4,11)+nieve(300,26.6,8)+perlasRama()+masN
         +campanaLazo(118,ybajo(118)-2,7,.6)+campanaLazo(240,ybajo(240)-2,6,.6)+cascColg(52,ybajo(52)-2,4,.5)+cascColg(178,ybajo(178)-2,5,.5)+cascColg(300,ybajo(300)-2,4,.45)
         +bastColg(70,ybajo(70)-2,3,.7)+bastColg(140,ybajo(140)-2,4,.75)+bastColg(205,ybajo(205)-2,3,.7)+bastColg(270,ybajo(270)-2,5,.75)+lucesRama2()+"</svg>";
       const lateral=(()=>{ const H=2400; let n=7, o=""; const rnd=()=>{ n=(n*16807)%2147483647; return n/2147483647; };
         const xs=y=>17+1.5*Math.sin(y/60);
         for(let y=-6;y<=H;y+=1.1){ const x=xs(y); for(let h=0;h<13;h++){ const an=rnd()*Math.PI*2, l=5+rnd()*9; o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${(Math.cos(an)*l).toFixed(1)} ${(Math.sin(an)*l).toFixed(1)}" stroke="${VERDES[(h+Math.floor(y))%VERDES.length]}"/>`; } }
         let d=""; const ac=(x,y,k)=>`<g transform="translate(${x.toFixed(1)} ${y})">${hojaAc(0,0,-80,.55)}${hojaAc(0,0,100,.55,"#4a8a4c")}${hojaAc(0,0,(k%2?-115:65),.45,"#356f3b")}${bayas(1,0,1.1)}</g>`;
-        const sec=["acebo","bolaD","pina","acebo","casc","bolaR","acebo","pina","bolaP","acebo","bolaD","pina","acebo","bolaR"];
+        const sec=LZ?["acebo","lazo","acebo","camp","casc","acebo","lazo","acebo","camp","acebo"]:["acebo","bolaD","pina","acebo","casc","bolaR","acebo","pina","bolaP","acebo","bolaD","pina","acebo","bolaR"];
         for(let y=40, k=0;y<H;y+=48, k++){ const x=xs(y), t=sec[k%sec.length];
-          d+= t==="acebo"?ac(x,y,k) : t==="casc"?`<g transform="translate(${(x-6).toFixed(1)} ${y-13}) scale(.6)">${CASC}</g>` : t==="pina"?`<g transform="translate(${(x+1).toFixed(1)} ${y-12}) scale(.85)">${pina(0,0,(k%2?8:-8))}</g>`
+          d+= t==="acebo"?ac(x,y,k) : t==="lazo"?lazo(x+1,y-6,.62) : t==="camp"?campanaLazo(x+2,y-18,3,.62) : t==="casc"?`<g transform="translate(${(x-6).toFixed(1)} ${y-13}) scale(.6)">${CASC}</g>` : t==="pina"?`<g transform="translate(${(x+1).toFixed(1)} ${y-12}) scale(.85)">${pina(0,0,(k%2?8:-8))}</g>`
             : bola(x+2,y-8,4,t==="bolaD"?"#f6e3a1":t==="bolaR"?"#e2666b":"#ffffff",t==="bolaD"?"#b48a2c":t==="bolaR"?"#8a1f28":"#93a7b1","nl"+k,6); }
+        if(LZ){ d+=PERLAG; for(let y=20;y<H;y+=64) d+=cadena(xs(y)-12,y,xs(y+64)+12,y+64,-0,1.5,3.4); }
         if(LZ) for(let y=88;y<H;y+=144) d+=`<g transform="translate(${(xs(y)-3).toFixed(1)} ${y-6})">${baston(0,0,.7,(y/144)%2?-10:10)}</g>`+campanaLazo(xs(y+48)+4,y+40,3,.55);
         return `<svg width="44" height="${H}" viewBox="0 0 44 ${H}" xmlns="http://www.w3.org/2000/svg" style="display:block;filter:drop-shadow(1px 0 1.5px rgba(0,0,0,.2))"><g stroke-width="1.5" stroke-linecap="round" fill="none">${o}</g>${d}</svg>`; })();
       return {
