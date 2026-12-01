@@ -3356,7 +3356,7 @@ async function cargarPrivado(){
       /* Guirnalda fija en el lado izquierdo de todas las pantallas */
       /* Lucecitas blancas (propuesta, 1-dic noche) */
       const LZ=(typeof window!=="undefined"&&(window.NAVIDAD_LUCES||"A"))||"";
-      const luz=(x,y,i,g)=>`<g class="lz" style="--i:${i};--d:${(1.4+((i*37)%19)/10).toFixed(1)}s;--r:${((i*53)%23)/10}s"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.6" fill="url(#${g})"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.65" fill="#fffbe8"/></g>`;
+      const luz=(x,y,i,g)=>`<g class="lz${i%3?" lzf":""}" style="--i:${i};--d:${(1.4+((i*37)%19)/10).toFixed(1)}s;--r:${((i*53)%23)/10}s"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.6" fill="url(#${g})"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.65" fill="#fffbe8"/></g>`;
       const LZG=g=>`<defs><radialGradient id="${g}"><stop offset="0" stop-color="#fff6d0"/><stop offset=".3" stop-color="#ffe8a3" stop-opacity=".85"/><stop offset="1" stop-color="#ffd970" stop-opacity="0"/></radialGradient></defs>`;
       const HILO='stroke="#c9ced1" stroke-width=".55" fill="none" opacity=".8"';
       /* hilo de alambre enrollado en espiral alrededor de la guirnalda de la rama, con microluces */
@@ -3365,7 +3365,9 @@ async function cargarPrivado(){
             if(x<0||x>345) continue; w+=(w?" L":"M")+x.toFixed(1)+" "+sy.toFixed(1); if(k%3===1) o+=luz(x,sy,i++,"lzgR"); } }
         return LZG("lzgR")+`<path d="${w}" ${HILO}/>`+o; };
       /* el «poste» de la izquierda: el hilo de luces sube enrollado en espiral, como en un quiosco */
-      const lucesLat=H=>{ let o="", w="", i=0; for(let y=0;y<H;y+=2){ const x=19+1.5*Math.sin(y/60)+14*Math.sin(y/46*2*Math.PI); w+=(w?" L":"M")+x.toFixed(1)+" "+y; if(y%14===0) o+=luz(x,y,i++,"lzgL"); } return LZG("lzgL")+`<path d="${w}" ${HILO}/>`+o; };
+      const lucesLat=H=>{ let o="", w="", i=0; /* dos hilos de luces enrollados alrededor de la guirnalda vertical; la vuelta de detrás no se ve */
+        [0,Math.PI].forEach(ph=>{ let seg=""; for(let y=-10;y<H;y+=1.5){ const a=2*Math.PI*y/40+ph, x=19+1.5*Math.sin(y/60)+15*Math.sin(a); if(Math.cos(a)>0){ seg+=(seg?" L":"M")+x.toFixed(1)+" "+y; if(((y+10)/1.5)%4===0) o+=luz(x,y,i++,"lzgL"); } else if(seg){ w+=seg; seg=""; } } w+=seg; });
+        return LZG("lzgL")+`<path d="${w}" ${HILO}/>`+o; };
       /* bastones de caramelo */
       const BAST="M0 22 L0 4 C0 -3 9 -3 9 4";
       const baston=(x,y,s,r)=>`<g transform="translate(${x} ${y}) rotate(${r||0}) scale(${s})"><path d="${BAST}" stroke="#7c1a22" stroke-width="4.4" stroke-linecap="round" fill="none" opacity=".35"/><path d="${BAST}" stroke="#fffaf4" stroke-width="3.4" stroke-linecap="round" fill="none"/><path d="${BAST}" stroke="#d1232f" stroke-width="3.4" stroke-dasharray="2.2 2.4" fill="none"/></g>`;
@@ -3439,7 +3441,7 @@ async function cargarPrivado(){
       const cosas=["reno","campana","baston","muneco","lazoCae","casc","trineo","baston","campana","muneco","reno","lazoCae"]; const L=[]; cosas.forEach(c=>{ L.push(c,"nieveF","nieveF","nieveF","nieveF","nieveF","nieveF","nieveF"); }); ORD.length=0; L.forEach(x=>ORD.push(x)); }
     const st=document.createElement("style");
     st.textContent=".hoja-cae{position:fixed;left:0;top:0;pointer-events:none;z-index:2147483000;opacity:0;will-change:transform,opacity}.rama-otono{position:fixed;left:0;top:0;width:100%;max-width:560px;pointer-events:none;z-index:2147482999;opacity:0;transform-origin:0 0;will-change:transform,opacity}";
-    if(NV&&(window.NAVIDAD_LUCES||"A")){ st.textContent+="@keyframes lzT{0%,100%{opacity:.4}50%{opacity:1}}@keyframes lzOn{from{opacity:0}to{opacity:1}}.lz{opacity:.4}"
+    if(NV&&(window.NAVIDAD_LUCES||"A")){ st.textContent+="@keyframes lzT{0%,100%{opacity:.4}50%{opacity:1}}@keyframes lzOn{from{opacity:0}to{opacity:1}}.lz{opacity:.4}.lz.lzf{animation:none!important;opacity:.85}"
       +((window.NAVIDAD_LUCES||"A")==="A"?".lz{animation:lzT var(--d) ease-in-out var(--r) infinite}"
         :".lz{opacity:0;animation:lzOn .5s ease-out calc(var(--i)*90ms + 1.2s) forwards,lzT var(--d) ease-in-out calc(var(--i)*90ms + 2s) infinite}"); }
     document.head.appendChild(st);
