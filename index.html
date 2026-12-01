@@ -20,6 +20,7 @@ body.oculta #main,body.oculta header{filter:blur(18px)}
 html:not(.dentro) body>*:not(#acc):not(#sheet-root){display:none!important}
 @media print{body{display:none!important}}
 @media (prefers-color-scheme: dark){#marca{color:#fff;opacity:.2}}
+.asam-just{margin:12px 0 0;padding:12px 14px;border:2px solid var(--green);border-radius:12px;background:var(--green-soft)}.asam-just+.asam-just{margin-top:10px}.asam-just-t{margin:0 0 8px;font-weight:800;color:var(--green)}.asam-just dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:.95rem}.asam-just dt{color:var(--muted)}.asam-just dd{margin:0;font-weight:600}.asam-err{color:#b3261e;font-weight:600}
 </style>
 </head>
 <body>
@@ -1108,6 +1109,27 @@ function go(tab){
 }
 
 /* Asamblea 15-dic: mandar el PDF por WhatsApp con el menú Compartir del móvil (si no se puede, se abre para guardarlo) */
+/* Asamblea: justificante de envío (Marta, 1-dic 17:48). Nº de registro, fecha y hora; se puede guardar como imagen. */
+function asamMias(){ const b=S.buzon||(S.buzonAll||[]).find(d=>d.uid===S.uid)||{}; return b.asamblea||{}; }
+function asamFecha(iso,gl){ const x=new Date(iso); return { f:x.toLocaleDateString(gl?"gl-ES":"es-ES",{day:"numeric",month:"long",year:"numeric"}), h:x.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}) }; }
+function asamTipo(k,gl){ return k==="delegacion"?(gl?"Delegación de voto":"Delegación de voto"):(gl?"Candidatura á Xunta Directiva":"Candidatura a la Junta Directiva"); }
+function asamJustif(k,r){ const gl=window.IDIOMA==="gl", T=(es,g)=>gl?g:es, fh=asamFecha(r.at,gl);
+  return `<div class="asam-just"><p class="asam-just-t">✅ ${T("Justificante de envío","Xustificante de envío")}</p>
+    <dl><dt>${T("Hoja","Folla")}</dt><dd>${asamTipo(k,gl)}</dd><dt>${T("Nombre","Nome")}</dt><dd>${esc(r.nombre||"")}</dd><dt>${T("Nº de registro","Nº de rexistro")}</dt><dd><b>${esc(r.n||"")}</b></dd><dt>${T("Fecha","Data")}</dt><dd>${fh.f}, ${fh.h}</dd></dl>
+    <p class="meta" style="margin:6px 0 8px">${T("Recibida por la directiva. Asamblea General del 15 de diciembre de 2026.","Recibida pola directiva. Asemblea Xeral do 15 de decembro de 2026.")}</p>
+    <button type="button" class="btn ghost small" data-asamjust="${k}">📷 ${T("Guardar justificante","Gardar xustificante")}</button></div>`; }
+document.addEventListener("click", async e=>{ const b=e.target.closest("[data-asamjust]"); if(!b) return; const k=b.dataset.asamjust, r=asamMias()[k]; if(!r) return;
+  const gl=window.IDIOMA==="gl", T=(es,g)=>gl?g:es, fh=asamFecha(r.at,gl), W=900, H=560, c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d");
+  x.fillStyle="#fffdf8"; x.fillRect(0,0,W,H); x.strokeStyle="#b8963e"; x.lineWidth=4; x.strokeRect(16,16,W-32,H-32);
+  x.fillStyle="#2f6b4a"; x.font="700 34px system-ui,sans-serif"; x.fillText(T("Justificante de envío","Xustificante de envío"),48,84);
+  x.fillStyle="#5d6a62"; x.font="22px system-ui,sans-serif"; x.fillText(T("Asoc. de Vecinos Parque de Rosalía de Castro-Recatelo","Asoc. de Veciños Parque de Rosalía de Castro-Recatelo"),48,122);
+  const fila=(y,a,v,bold)=>{ x.fillStyle="#5d6a62"; x.font="22px system-ui,sans-serif"; x.fillText(a,48,y); x.fillStyle="#22302a"; x.font=(bold?"700 ":"")+"28px system-ui,sans-serif"; x.fillText(v,300,y); };
+  fila(200,T("Hoja","Folla"),asamTipo(k,gl)); fila(256,T("Nombre","Nome"),(r.nombre||"").slice(0,40)); fila(312,T("Nº de registro","Nº de rexistro"),r.n||"",true); fila(368,T("Fecha","Data"),fh.f); fila(424,T("Hora","Hora"),fh.h);
+  x.fillStyle="#2f6b4a"; x.font="22px system-ui,sans-serif"; x.fillText(T("Recibida por la directiva · Asamblea General, 15 de diciembre de 2026","Recibida pola directiva · Asemblea Xeral, 15 de decembro de 2026"),48,500);
+  const blob=await new Promise(res=>c.toBlob(res,"image/png")); const name="justificante-"+(r.n||k)+".png", file=new File([blob],name,{type:"image/png"});
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }catch(er){ if(er&&er.name==="AbortError") return; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); });
+document.addEventListener("click", async e=>{ const b=e.target.closest("[data-asamact]"); if(!b||!S.db) return; b.disabled=true; try{ const snap=await S.db.collection("buzon").get(); S.buzonAll=snap.docs.map(d=>({uid:d.id,...d.data()})); }catch(x){} render(); });
 /* Asamblea: abrir el formulario de teclado y mandarlo por correo a la asociación (Marta, 1-dic) */
 document.addEventListener("click", e=>{ const b=e.target.closest("[data-asamabre]"); if(!b) return; const f=b.closest(".asam-txt")?.querySelector("[data-asamform]"); if(!f) return; f.hidden=!f.hidden; window.ASAM_ABIERTO=window.ASAM_ABIERTO||{}; ASAM_ABIERTO[b.dataset.asamabre]=!f.hidden; if(!f.hidden){ const i=f.querySelector("input"); setTimeout(()=>{ f.scrollIntoView({behavior:"smooth",block:"start"}); i&&i.focus(); },50); } });
 /* Borrador: lo escrito no se pierde si la pantalla se refresca */
@@ -1128,15 +1150,18 @@ document.addEventListener("submit", async e=>{ const f=e.target.closest("[data-a
   const hoy=new Date(); L.push("",T("En Lugo, a ","En Lugo, a ")+hoy.getDate()+T(" de "," de ")+(gl?["xaneiro","febreiro","marzo","abril","maio","xuño","xullo","agosto","setembro","outubro","novembro","decembro"]:["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"])[hoy.getMonth()]+T(" de "," de ")+hoy.getFullYear()+".",v("nombre"));
   /* Se guarda en la app (buzón privado del socio: solo lo ven él y la directiva). Marta, 1-dic 17:26: los correos no llegaban. */
   const k=f.dataset.asamform, btn=f.querySelector("button[type=submit]"), mailto="mailto:vecinosparquerecatelo@gmail.com?subject="+encodeURIComponent(f.dataset.tt+" · "+v("nombre"))+"&body="+encodeURIComponent(L.join("\n"));
-  const reg={nombre:v("nombre"), texto:L.join("\n"), idioma:gl?"gl":"es", at:new Date().toISOString()};
-  if(!S.db||!S.uid){ location.href=mailto; return; }
+  const ahora=new Date(), reg={nombre:v("nombre"), texto:L.join("\n"), idioma:gl?"gl":"es", at:ahora.toISOString(), n:(d?"D":"C")+"-"+String(ahora.getMonth()+1).padStart(2,"0")+String(ahora.getDate()).padStart(2,"0")+"-"+ahora.getTime().toString(36).slice(-5).toUpperCase()};
+  if(!S.db||!S.uid){ msg.innerHTML=`<span class="asam-err">${T("No se ha podido enviar: la app todavía no ha cargado tu código de socio. Cierra la app, ábrela otra vez y vuelve a pulsar Enviar.","Non se puido enviar: a app aínda non cargou o teu código de socio. Pecha a app, ábrea outra vez e volve premer Enviar.")}</span>`; return; }
   btn.disabled=true; msg.textContent=T("Enviando…","Enviando…");
   try{ const snap=await S.db.doc("buzon/"+S.uid).get(); const cur=snap.exists?snap.data():{};
     const nuevo={...cur, uid:S.uid, msgs:cur.msgs||[], asamblea:{...(cur.asamblea||{}), [k]:reg}};
-    await S.db.doc("buzon/"+S.uid).set(nuevo); S.buzon=nuevo;
+    await S.db.doc("buzon/"+S.uid).set(nuevo);
+    const comp=await S.db.doc("buzon/"+S.uid).get(); const g=comp.exists&&comp.data()&&comp.data().asamblea&&comp.data().asamblea[k];
+    if(!g||g.n!==reg.n) throw new Error(T("no ha quedado guardada","non quedou gardada"));
+    S.buzon=comp.data(); if(S.canEdit){ const i=(S.buzonAll||[]).findIndex(z=>z.uid===S.uid); const row={uid:S.uid,...S.buzon}; if(i>=0) S.buzonAll[i]=row; else (S.buzonAll=S.buzonAll||[]).push(row); }
     if(window.ASAM_BORR) delete ASAM_BORR[k]; if(window.ASAM_ABIERTO) ASAM_ABIERTO[k]=false;
     msg.textContent=""; render(); }
-  catch(x){ btn.disabled=false; msg.innerHTML=T("No se ha podido enviar. Pulsa aquí para mandarlo por correo: ","Non se puido enviar. Preme aquí para mandalo por correo: ")+`<a href="${esc(mailto)}">${T("enviar por correo","enviar por correo")}</a>`; } });
+  catch(x){ btn.disabled=false; msg.innerHTML=`<span class="asam-err">❌ ${T("No se ha podido enviar","Non se puido enviar")} (${esc(String((x&&(x.message||x.code))||x).slice(0,140))}). ${T("Haz una captura de este mensaje y mándasela a la directiva. También puedes","Fai unha captura desta mensaxe e mándalla á directiva. Tamén podes")} <a href="${esc(mailto)}">${T("enviarla por correo","enviala por correo")}</a>.</span>`; } });
 document.addEventListener("click", async e=>{ const b=e.target.closest("[data-asamwa]"); if(!b) return; e.preventDefault();
   const id=b.dataset.asamwa, nombre=id.slice(5), txt=b.textContent; b.disabled=true; b.textContent="…";
   try{ const u=await imgSrcF(id); const blob=await (await fetch(u)).blob(); const f=new File([blob],nombre,{type:"application/pdf"});
@@ -1910,7 +1935,8 @@ const VIEWS = {
   },
   misdatos(){
     const f = S.ficha || {};
-    const intro = `<div><h2>Mis datos de socio</h2><p class="lead">Déjanos tus datos para que la directiva pueda contactarte, y cuéntanos qué es lo primero que mejorarías en el barrio. Solo la directiva los ve.</p></div>`;
+    const mias=asamMias(), jus=["delegacion","candidatura"].filter(k=>mias[k]).map(k=>asamJustif(k,mias[k])).join("");
+    const intro = (jus?`<section class="card"><h3>${window.IDIOMA==="gl"?"Os meus xustificantes da Asemblea":"Mis justificantes de la Asamblea"}</h3>${jus}</section>`:"")+`<div><h2>Mis datos de socio</h2><p class="lead">Déjanos tus datos para que la directiva pueda contactarte, y cuéntanos qué es lo primero que mejorarías en el barrio. Solo la directiva los ve.</p></div>`;
     let form;
     if(S.noDb || !S.uid) form = `<div class="notice">Abre la app con tu cuenta para rellenar tus datos.</div>`;
     else if(S.fichaBlocked) form = `<div class="notice">Tu acceso solo permite leer. Pide a la directiva permiso de “Colaborador” para guardar tus datos.</div>`;
@@ -2126,10 +2152,10 @@ const VIEWS = {
       ["estatutos","📘",T("La Asamblea General en los Estatutos","A Asemblea Xeral nos Estatutos"),T("Artículos 11 a 16 y derecho a voto.","Artigos 11 a 16 e dereito a voto."),false]];
     /* Rellenar con el teclado (Marta, 1-dic 16:40): en el móvil el PDF solo se podía rellenar con el dedo.
        Al pulsar Enviar se guarda en buzon/<uid>.asamblea[delegacion|candidatura] (privado: socio y directiva). */
-    let DR={}; const BUZ=(S.buzon&&S.buzon.asamblea)||{};
+    let DR={}; const BUZ=asamMias();
     const cam=(n,lab,o={})=>`<label class="asam-c"><span>${lab}${o.opc?` <i>(${T("opcional","opcional")})</i>`:""}</span>${o.area?`<textarea name="${n}" rows="3">${esc(DR[n]||"")}</textarea>`:`<input name="${n}" type="${o.type||"text"}" value="${esc(DR[n]||"")}" ${o.im?`inputmode="${o.im}"`:""} autocomplete="${o.ac||"off"}" ${o.opc?"":"required"}>`}</label>`;
     const fechaH=iso=>{ const x=new Date(iso); return x.toLocaleDateString(gl?"gl-ES":"es-ES",{day:"numeric",month:"long"})+T(" a las "," ás ")+x.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}); };
-    const yaEnv=k=>BUZ[k]?`<p class="asam-ok">✅ ${T("Enviada el ","Enviada o ")+fechaH(BUZ[k].at)}. ${T("La directiva ya la tiene.","A directiva xa a ten.")}</p>`:"";
+    const yaEnv=k=>BUZ[k]?asamJustif(k,BUZ[k]):"";
     const formu=(k,tt)=>{ const d=k==="delegacion"; DR=(window.ASAM_BORR||{})[k]||{}; return `${yaEnv(k)}<form class="asam-form" data-asamform="${k}" data-tt="${esc(tt)}" ${(window.ASAM_ABIERTO||{})[k]?"":"hidden"}>
       ${d?`<p class="asam-fl">${T("Quien delega (tú)","Quen delega (ti)")}</p>${cam("nombre",T("Nombre y apellidos","Nome e apelidos"),{ac:"name"})}${cam("dni","DNI")}
       <p class="asam-fl">${T("Delego mi representación y mi voto en","Delego a miña representación e o meu voto en")}</p>${cam("rep",T("Nombre y apellidos de la persona socia","Nome e apelidos da persoa socia"))}${cam("repdni",T("Su DNI","O seu DNI"),{opc:1})}
@@ -2144,8 +2170,8 @@ const VIEWS = {
       <p class="asam-msg" aria-live="polite"></p></form>`; };
     /* Lista para la directiva: hojas enviadas desde la app (buzón privado de cada socio) */
     const recibidas=()=>{ const tipos=[["delegacion",T("Delegaciones de voto recibidas","Delegacións de voto recibidas")],["candidatura",T("Candidaturas recibidas","Candidaturas recibidas")]];
-      return `<article class="card asam-rec"><h3>📥 ${T("Hojas recibidas","Follas recibidas")} <span class="meta">(${T("solo lo ve la directiva","só o ve a directiva")})</span></h3>${tipos.map(([k,tt])=>{ const l=(S.buzonAll||[]).filter(d=>d.asamblea&&d.asamblea[k]).map(d=>({uid:d.uid,...d.asamblea[k]})).sort((a,b)=>(a.at||"").localeCompare(b.at||""));
-        return `<h4>${tt}: ${l.length}</h4>${l.length?l.map(x=>`<details class="lectores"><summary><strong>${esc(x.nombre||nombreDe(x.uid))}</strong> <span class="meta">· ${esc(fechaH(x.at))}</span></summary><pre class="asam-pre">${esc(x.texto||"")}</pre></details>`).join(""):`<p class="meta" style="margin:0">${T("Todavía ninguna.","Aínda ningunha.")}</p>`}`; }).join("")}
+      return `<article class="card asam-rec"><h3>📥 ${T("Hojas recibidas","Follas recibidas")} <span class="meta">(${T("solo lo ve la directiva","só o ve a directiva")})</span></h3><button type="button" class="btn ghost small" data-asamact>🔄 ${T("Actualizar","Actualizar")}</button>${tipos.map(([k,tt])=>{ const l=(S.buzonAll||[]).filter(d=>d.asamblea&&d.asamblea[k]).map(d=>({uid:d.uid,...d.asamblea[k]})).sort((a,b)=>(a.at||"").localeCompare(b.at||""));
+        return `<h4>${tt}: ${l.length}</h4>${l.length?l.map(x=>`<details class="lectores"><summary><strong>${esc(x.nombre||nombreDe(x.uid))}</strong> <span class="meta">· ${esc(fechaH(x.at))}${x.n?" · nº "+esc(x.n):""}</span></summary><pre class="asam-pre">${esc(x.texto||"")}</pre></details>`).join(""):`<p class="meta" style="margin:0">${T("Todavía ninguna.","Aínda ningunha.")}</p>`}`; }).join("")}
         ${(()=>{ const v=(S.lectAll||[]).filter(d=>d.pestanas&&d.pestanas.asamblea).sort((a,b)=>(b.pestanas.asamblea.ultima||"").localeCompare(a.pestanas.asamblea.ultima||""));
           return `<details class="lectores"><summary><strong>👁 ${T("Han entrado en esta pestaña","Entraron nesta lapela")}: ${v.length}</strong></summary><p class="meta" style="margin:6px 0">${T("Sirve para preguntar a quien entró antes de que se guardara en la app si mandó su hoja por correo (esas no llegaron).","Serve para preguntar a quen entrou antes de que se gardase na app se mandou a súa folla por correo (esas non chegaron).")}</p><ul>${v.map(d=>`<li>${esc(nombreDeL(d))} · ${esc(fechaHora(d.pestanas.asamblea.ultima))}</li>`).join("")}</ul></details>`; })()}</article>`; };
     const fila=(k,ico,tt,sub,rell)=>`<article class="card asam-hoja"><div class="asam-ico" aria-hidden="true">${ico}</div><div class="asam-txt"><h3>${tt}</h3><p class="meta">${sub}${rell?` <span class="asam-rell">${T("Rellenable","Para encher")}</span>`:""}</p>
