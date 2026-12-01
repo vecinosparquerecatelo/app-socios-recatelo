@@ -1006,6 +1006,7 @@ Castro-Recatelo a partir do documento orixinal en castelán.</em></p>
 <script>
 const GROUPS = [
   {label:"Inicio", subs:[["inicio","Inicio"]]},
+  {label:"Asamblea 15 diciembre", subs:[["asamblea","Asamblea 15 diciembre"]]},
   {label:"Cómo usar la app", subs:[["comousar","Cómo usar la app"]]},
   {label:"Cursos", subs:[["cursos","Cursos"]]},
   {label:"Mercadiño", subs:[["mercadillo","Mercadiño"]]},
@@ -1064,7 +1065,7 @@ function cursosVisto(){ try{ let v=localStorage.getItem("recatelo-cursos-visto")
 function cursosNuevos(){ if(S.tab==="cursos"){ try{ localStorage.setItem("recatelo-cursos-visto",new Date().toISOString()); }catch(_){} return false; } const v=cursosVisto(); return (S.items||[]).some(i=>i.section==="cursos" && (ICTUS_HECHO(i)&&"2026-11-21T20:50:00Z">(i.updatedAt||"") ? "2026-11-21T20:50:00Z" : (i.updatedAt||i.createdAt||""))>v); } /* 21-nov: punto rojo en Cursos por el sello «Realizado» del ictus */
 function mercNuevos(){ if(S.tab==="mercadillo") return 0; const v=mercVisto(); let n=0; for(const d of S.mercAll) if(d.uid!==S.uid) for(const a of (d.anuncios||[])) if((a.at||"")>v) n++; return n; }
 // Pestañas nuevas con punto rojo hasta que cada socio las abre (se recuerda en este móvil)
-const PEST_NUEVAS=["fotos","plenos","bienestar","arboles","prensa","telefonos","encuestas","agenda","comousar","proyectos"];
+const PEST_NUEVAS=["asamblea","fotos","plenos","bienestar","arboles","prensa","telefonos","encuestas","agenda","comousar","proyectos"];
 // documentos de «Documentos de la asociación» (Inicio) con punto rojo delante; se quita en cada móvil al pulsarlo
 const DOCS_NUEVOS=["reunion-alcaldia-4-nov-2026-conclusiones","proyecto-horas-sociales-vandalismo","inclusion-lectura-facil"];
 // Avisos nuevos con punto rojo delante del título (Marta, 27-nov): se quita en cada móvil al pulsar el aviso
@@ -1105,6 +1106,15 @@ function go(tab){
   renderTabs(); render(); window.scrollTo({top:0}); if(window.hojasOtono) window.hojasOtono(tab);
   const b=$('#tabs [aria-selected="true"]'); b && b.scrollIntoView({inline:"center",block:"nearest"});
 }
+
+/* Asamblea 15-dic: mandar el PDF por WhatsApp con el menú Compartir del móvil (si no se puede, se abre para guardarlo) */
+document.addEventListener("click", async e=>{ const b=e.target.closest("[data-asamwa]"); if(!b) return; e.preventDefault();
+  const id=b.dataset.asamwa, nombre=id.slice(5), txt=b.textContent; b.disabled=true; b.textContent="…";
+  try{ const u=await imgSrcF(id); const blob=await (await fetch(u)).blob(); const f=new File([blob],nombre,{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); }catch(_){} }
+    else { const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nombre; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),2000); }
+  }catch(_){ b.disabled=false; b.textContent=window.IDIOMA==="gl"?"Non se puido. Proba de novo":"No se pudo. Prueba de nuevo"; setTimeout(()=>{ b.textContent=txt; },3000); return; }
+  b.disabled=false; b.textContent=txt; });
 
 /* ---------- buscador ---------- */
 const SIN_TILDES = t => String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -2076,6 +2086,28 @@ const VIEWS = {
         <p class="body">${T("El tríptico forma parte de nuestro proyecto «Recatelo participa: memoria, fiesta y barrio 2026», presentado al Concello de Lugo (Participación Cidadá). El primer paso para que más vecinos participen es que todos puedan entender qué hacemos.","O tríptico forma parte do noso proxecto «Recatelo participa: memoria, festa e barrio 2026», presentado ao Concello de Lugo (Participación Cidadá). O primeiro paso para que máis veciños participen é que todos poidan entender que facemos.")}</p>
         <div style="margin-top:10px"><a class="btn ghost small" href="${esc(docHref(pdfP))}" target="_blank" rel="noopener">📄 ${T("Leer por qué lo hacemos (explicación ampliada)","Ler por que o facemos (explicación ampliada)")}</a></div>
       </article>`;
+  },
+  asamblea(){
+    /* Asamblea General Ordinaria y Extraordinaria del 15-dic-2026 (Marta, 1-dic): hojas rellenables para descargar o mandar por WhatsApp.
+       Los PDF van cifrados en docs-c/ (docs/asamblea-15dic-*.pdf): sin código de socio no se abren. */
+    const gl=window.IDIOMA==="gl", T=(es,g)=>gl?g:es;
+    const HOJAS=[
+      ["delegacion","📝",T("Delegación de voto","Delegación de voto"),T("Si no puedes ir, otra persona socia vota por ti.","Se non podes ir, outra persoa socia vota por ti."),true],
+      ["candidatura","🗳️",T("Candidatura a la Junta Directiva","Candidatura á Xunta Directiva"),T("Plazo: del martes 1 al jueves 10 de diciembre de 2026.","Prazo: do martes 1 ao xoves 10 de decembro de 2026."),true],
+      ["estatutos","📘",T("La Asamblea General en los Estatutos","A Asemblea Xeral nos Estatutos"),T("Artículos 11 a 16 y derecho a voto.","Artigos 11 a 16 e dereito a voto."),false]];
+    const fila=(k,ico,tt,sub,rell)=>`<article class="card asam-hoja"><div class="asam-ico" aria-hidden="true">${ico}</div><div class="asam-txt"><h3>${tt}</h3><p class="meta">${sub}${rell?` <span class="asam-rell">${T("Rellenable","Para encher")}</span>`:""}</p>
+      <div class="asam-bot">${[["es","Castellano"],["gl","Galego"]].map(([l,n])=>{ const id="docs/asamblea-15dic-"+k+"-"+l+".pdf"; return `<div class="asam-par"><span class="asam-lg">${n}</span><a class="btn ghost small" href="${esc(docHref(id))}" target="_blank" rel="noopener">📄 ${T("Abrir","Abrir")}</a><button type="button" class="btn small asam-wa" data-asamwa="${esc(id)}">${T("Enviar por WhatsApp","Enviar por WhatsApp")}</button></div>`; }).join("")}</div></div></article>`;
+    const aviso=T("Asamblea General de la Asociación de Vecinos Parque de Rosalía-Recatelo, martes 15 de diciembre de 2026. En la app tienes la delegación de voto y la candidatura para rellenar (pestaña Asamblea 15 diciembre): ","Asemblea Xeral da Asociación de Veciños Parque de Rosalía-Recatelo, martes 15 de decembro de 2026. Na app tes a delegación de voto e a candidatura para encher (lapela Asemblea 15 decembro): ")+"https://recatelo.es/?n=1#asamblea";
+    return `<style>.asam-cab{display:grid;justify-items:center;text-align:center;gap:10px;padding:22px 18px 18px;background:linear-gradient(180deg,var(--green-soft),var(--surface));border:1px solid var(--line);border-radius:18px}.asam-cab h2{margin:0}.asam-cab .lead{margin:0;max-width:34em}.asam-fecha{display:inline-grid;justify-items:center;padding:8px 18px 9px;border-radius:14px;background:var(--green);color:var(--surface);line-height:1.1;box-shadow:0 0 0 3px var(--amber-soft)}.asam-fecha small{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;opacity:.9}.asam-fecha b{font-size:1.9rem}.asam-fecha span{font-size:.8rem;font-weight:700}.asam-hoja{display:flex;gap:14px;align-items:flex-start}.asam-ico{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:1.5rem;background:var(--amber-soft);border:1px solid var(--line)}.asam-txt{min-width:0;flex:1}.asam-txt h3{margin:2px 0 4px}.asam-rell{display:inline-block;background:var(--green-soft);color:var(--green);border-radius:999px;padding:1px 9px;font-size:.8rem;font-weight:700;margin-left:4px}.asam-bot{display:grid;gap:10px;margin-top:10px}.asam-par{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.asam-lg{min-width:78px;font-weight:700;font-size:.9rem;color:var(--muted)}.asam-wa{background:#1f8a4c;border-color:#1f8a4c;color:#fff}.asam-msg{color:var(--green);font-size:.9rem;min-height:1em;margin:0}.asam-env{display:grid;gap:8px}</style>
+      <div data-noi18n class="stack">
+      <div class="asam-cab"><div class="asam-fecha"><small>${T("martes","martes")}</small><b>15</b><span>${T("diciembre 2026","decembro 2026")}</span></div>
+        <h2>${T("Asamblea General","Asemblea Xeral")}</h2>
+        <p class="lead">${T("Ordinaria y, a continuación, Extraordinaria, en la que se elige la Junta Directiva (art. 15.2 de los Estatutos).","Ordinaria e, a continuación, Extraordinaria, na que se elixe a Xunta Directiva (art. 15.2 dos Estatutos).")}</p>
+        <p class="lead">${T("Abre la hoja, rellénala en el móvil y entrégala firmada en Secretaría o por correo a vecinosparquerecatelo@gmail.com.","Abre a folla, éncheа no móbil e entrégaa asinada en Secretaría ou por correo a vecinosparquerecatelo@gmail.com.").replace("éncheа","enchea")}</p></div>
+      ${HOJAS.map(h=>fila(...h)).join("")}
+      <article class="card asam-env"><h3>${T("Avisar a los socios por WhatsApp","Avisar aos socios por WhatsApp")}</h3><p class="meta" style="margin:0">${T("Manda un mensaje con el enlace a esta pestaña. Solo la abre quien tiene código de socio.","Manda unha mensaxe coa ligazón a esta lapela. Só a abre quen ten código de socio.")}</p>
+        <a class="btn small asam-wa" href="https://wa.me/?text=${encodeURIComponent(aviso)}" target="_blank" rel="noopener">${T("Enviar aviso por WhatsApp","Enviar aviso por WhatsApp")}</a></article>
+      </div>`;
   },
   plenos(){
     /* Plenos municipales (Marta, 27-nov-2026): vídeos de los plenos ordinarios del Concello de Lugo, el último jueves de cada mes. Lista en PLENOS. */
