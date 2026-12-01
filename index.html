@@ -3379,6 +3379,21 @@ async function cargarPrivado(){
           o+=hojaAc(x+5,ybajo(x+5)-2.5,(55+rnd()*55),sc*.95,cs[(k+2)%4]);
           if(k%3===0) o+=bayas(x+3,ytop(x+3)-1,.62-.2*Math.max(0,x)/330); if(k%4===2) o+=bayas(x+7,ybajo(x+7)+3,.55-.18*Math.max(0,x)/330); }
         return o; };
+      /* rama natural: ramitas que salen de la rama, con hojas de acebo y bayas en las puntas, con aire para que luzcan las luces (Marta, 1-dic noche) */
+      const ymid=x=>(ytop(x)+ybajo(x))/2;
+      const ramitas=()=>{ let o="", f="", n=11; const rnd=()=>{ n=(n*16807)%2147483647; return n/2147483647; }; const cs=["#3f7f45","#356f3b","#4a8a4c","#2f6b3a"];
+        const punta=(x,y,a,sc,k)=>{ let g=""; [-38,0,38].forEach((d,j)=>{ g+=hojaAc(x,y,a+d+(rnd()*14-7),sc*(j===1?1:.85),cs[(k+j)%4]); }); return g+bayas(x,y,sc*1.25); };
+        let k=0; for(let x=4;x<=318;x+=26,k++){ const up=k%2===0, t=Math.max(0,x)/330, L=(up?22:27)*(1-.4*t)+rnd()*6, sc=.62-.2*t;
+          const a=(up?-(40+rnd()*25):(35+rnd()*30))*Math.PI/180, x0=x, y0=up?ytop(x)+1:ybajo(x)-1, x1=x0+Math.cos(a)*L, y1=y0+Math.sin(a)*L, cx=x0+Math.cos(a)*L*.5+(up?-3:3), cy=y0+Math.sin(a)*L*.5;
+          f+=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="#6b4423" stroke-width="${(2.6-1.2*t).toFixed(1)}" stroke-linecap="round" fill="none"/>`;
+          o+=punta(x1,y1,a*180/Math.PI,sc,k);
+          if(k%2===1){ const b=a+(up?-.6:.6), mx=x0+Math.cos(a)*L*.45, my=y0+Math.sin(a)*L*.45, x2=mx+Math.cos(b)*L*.5, y2=my+Math.sin(b)*L*.5;
+            f+=`<path d="M${mx.toFixed(1)} ${my.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#6b4423" stroke-width="${(1.6-.7*t).toFixed(1)}" stroke-linecap="round"/>`; o+=punta(x2,y2,b*180/Math.PI,sc*.8,k+1); } }
+        return f+o; };
+      const lucesRama2=()=>{ let o="", w="", i=0; for(let x=0;x<=330;x+=2){ const y=ymid(x)+((ybajo(x)-ytop(x))/2+3)*Math.sin(x/17*Math.PI); w+=(w?" L":"M")+x+" "+y.toFixed(1); if(x%10===4) o+=luz(x,y,i++,"lzgR"); } return LZG("lzgR")+`<path d="${w}" ${HILO}/>`+o; };
+      const ramaN=()=>base+TERC+ramitas()+nieve(20,3.6,12)+nieve(64,7.6,10)+nieve(130,14.8,13)+nieve(205,23.4,9)+nieve(255,26.4,11)+nieve(300,26.6,8)+mas
+        +campanaLazo(118,ybajo(118)-2,7,.6)+campanaLazo(240,ybajo(240)-2,6,.6)+cascColg(52,ybajo(52)-2,4,.5)+cascColg(178,ybajo(178)-2,5,.5)+cascColg(300,ybajo(300)-2,4,.45)
+        +bastColg(70,ybajo(70)-2,3,.7)+bastColg(140,ybajo(140)-2,4,.75)+bastColg(205,ybajo(205)-2,3,.7)+bastColg(270,ybajo(270)-2,5,.75)+lucesRama2()+"</svg>";
       const lateral=(()=>{ const H=2400; let n=7, o=""; const rnd=()=>{ n=(n*16807)%2147483647; return n/2147483647; };
         const xs=y=>17+1.5*Math.sin(y/60);
         for(let y=-6;y<=H;y+=1.1){ const x=xs(y); for(let h=0;h<13;h++){ const an=rnd()*Math.PI*2, l=5+rnd()*9; o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${(Math.cos(an)*l).toFixed(1)} ${(Math.sin(an)*l).toFixed(1)}" stroke="${VERDES[(h+Math.floor(y))%VERDES.length]}"/>`; } }
@@ -3390,7 +3405,7 @@ async function cargarPrivado(){
         if(LZ) for(let y=88;y<H;y+=144) d+=`<g transform="translate(${(xs(y)-3).toFixed(1)} ${y-6})">${baston(0,0,.7,(y/144)%2?-10:10)}</g>`+campanaLazo(xs(y+48)+4,y+40,3,.55);
         return `<svg width="44" height="${H}" viewBox="0 0 44 ${H}" xmlns="http://www.w3.org/2000/svg" style="display:block;filter:drop-shadow(1px 0 1.5px rgba(0,0,0,.2))"><g stroke-width="1.5" stroke-linecap="round" fill="none">${o}</g>${d}</svg>`; })();
       return {
-        C:{rama:LZ?base+hojasRama()+ramaC.slice(base.length,-6)+campanaLazo(118,ybajo(118)-2,7,.6)+campanaLazo(240,ybajo(240)-2,6,.6)+cascColg(52,ybajo(52)-2,4,.5)+cascColg(178,ybajo(178)-2,5,.5)+cascColg(300,ybajo(300)-2,4,.45)+bastColg(70,ybajo(70)-2,3,.7)+bastColg(140,ybajo(140)-2,4,.75)+bastColg(205,ybajo(205)-2,3,.7)+bastColg(270,ybajo(270)-2,5,.75)+lucesRama()+"</svg>":ramaC, lateral:LZ?lateral.slice(0,-6)+lucesLat(2400)+"</svg>":lateral, simb:{copo:copo("#fff"),copo2,punto,bolaR:bolita("#e2666b","#8a1f28","nfr"),bolaD:bolita("#f6e3a1","#b48a2c","nfd"),bolaP:bolita("#ffffff","#93a7b1","nfp"),bolaV:bolita("#9bd48f","#2f6b3a","nfv"),campana:campCae,reno,trineo,muneco,ramito,copoD:copo("#ecd27a"),casc:cascanueces,baston:bastonCae}, tam:{baston:[16,30],copo:[28,28],copo2:[25,25],copoD:[26,26],punto:[12,12],bolaR:[19,24],bolaD:[19,24],bolaP:[17,21],bolaV:[19,24],campana:[22,26],reno:[46,38],trineo:[38,26],muneco:[28,43],casc:[18,40],ramito:[40,26]},
+        C:{rama:LZ?ramaN():ramaC, lateral:LZ?lateral.slice(0,-6)+lucesLat(2400)+"</svg>":lateral, simb:{copo:copo("#fff"),copo2,punto,bolaR:bolita("#e2666b","#8a1f28","nfr"),bolaD:bolita("#f6e3a1","#b48a2c","nfd"),bolaP:bolita("#ffffff","#93a7b1","nfp"),bolaV:bolita("#9bd48f","#2f6b3a","nfv"),campana:campCae,reno,trineo,muneco,ramito,copoD:copo("#ecd27a"),casc:cascanueces,baston:bastonCae}, tam:{baston:[16,30],copo:[28,28],copo2:[25,25],copoD:[26,26],punto:[12,12],bolaR:[19,24],bolaD:[19,24],bolaP:[17,21],bolaV:[19,24],campana:[22,26],reno:[46,38],trineo:[38,26],muneco:[28,43],casc:[18,40],ramito:[40,26]},
            orden:["copo","bolaR","reno","copoD","bolaV","ramito","copo2","trineo","bolaD","copo","punto","bolaV","reno","campana","copoD","bolaR","copo2","ramito","muneco","copo","bolaD","trineo","punto","campana","copoD","reno","bolaP","ramito","copo2","bolaR","casc","copo","copo","bolaR","reno","copoD","bolaV","ramito","copo2","trineo","bolaD","copo","punto","bolaV","reno","campana","copoD","bolaR"]},
         A:{rama:ramaA, simb:{copo:copo("#fff"),copo2,punto,acebo:hojaCae,bayas:bayasCae}, tam:{copo:[22,22],copo2:[20,20],punto:[11,11],acebo:[30,18],bayas:[15,15]},
            orden:["copo","punto","copo2","acebo","punto","copo","bayas","copo2","punto","copo","punto","acebo","copo2","punto","copo","copo2","punto","bayas","copo","punto","copo2","acebo","punto","copo","copo2","punto"]},
