@@ -1102,7 +1102,7 @@ function go(tab){
   if(tab!=="mercadillo") S.mercAntes=null;
   registrarPestana(tab);
   S.tab = tab; try{ history.replaceState(null,"","#"+tab) }catch(e){}
-  renderTabs(); render(); window.scrollTo({top:0}); if(window.hojasOtono && (tab==="inicio"||tab==="mercadillo"||tab==="bic")) window.hojasOtono();
+  renderTabs(); render(); window.scrollTo({top:0}); if(window.hojasOtono) window.hojasOtono(tab);
   const b=$('#tabs [aria-selected="true"]'); b && b.scrollIntoView({inline:"center",block:"nearest"});
 }
 
@@ -3272,6 +3272,7 @@ async function cargarPrivado(){
         const dur=13000+Math.random()*5000, del=Math.random()*6000; fin=Math.max(fin,dur+del);
         const an=e.animate(fr,{duration:dur, delay:del, easing:"linear", fill:"both"});
         an.onfinish=()=>e.remove(); an.oncancel=()=>e.remove(); }
+      if(NV) return;
       const vieja=document.querySelector(".rama-otono"); if(vieja) vieja.remove();
       const ra=document.createElement("div"); ra.className="rama-otono"; ra.innerHTML=RM; document.body.appendChild(ra);
       const T=fin+800, ent=1400/T, sal=Math.max(0.5,(fin-2500)/T);
@@ -3284,8 +3285,12 @@ async function cargarPrivado(){
     const campanas=()=>{ try{ if(!navidad||sonado||typeof S==="undefined"||!S.uid||S.tab!=="inicio") return; const au=new Audio(CASCABELES); au.volume=.55; const pr=au.play(); sonado=true; if(pr&&pr.then) pr.then(()=>{ try{ sessionStorage.setItem("recatelo-campanas","1"); }catch(_){} }).catch(()=>{ sonado=false; }); else { try{ sessionStorage.setItem("recatelo-campanas","1"); }catch(_){} } }catch(_){} };
     if(navidad){ addEventListener("pointerdown",campanas,true); addEventListener("touchend",campanas,true); }
     let ultima=0;
-    window.hojasOtono=()=>{ setTimeout(campanas,400); const t=Date.now(); if(t-ultima<15000) return; ultima=t; setTimeout(lanzar,300); };
-    const alCargar=()=>{ try{ if(typeof S!=="undefined" && S.uid && !["inicio","mercadillo","bic"].includes(S.tab)) return; }catch(_){} window.hojasOtono(); };
+    /* Navidad: la rama se queda fija en todas las pestañas; lo que cae y los cascabeles, solo en Inicio (Marta, 1-dic) */
+    const ramaFija=()=>{ if(!NV||!Element.prototype.animate||document.querySelector(".rama-otono")) return; const ra=document.createElement("div"); ra.className="rama-otono"; ra.setAttribute("aria-hidden","true"); ra.innerHTML=RM; document.body.appendChild(ra);
+      ra.animate([{opacity:0},{opacity:.95}],{duration:1600,easing:"ease-in-out",fill:"forwards"}); };
+    const enInicio=tab=>{ try{ return (tab||S.tab)==="inicio"; }catch(_){ return true; } };
+    window.hojasOtono=(tab)=>{ setTimeout(campanas,400); if(navidad){ ramaFija(); if(!enInicio(tab)){ document.querySelectorAll(".hoja-cae").forEach(e=>{ try{ e.getAnimations().forEach(x=>x.cancel()); }catch(_){} e.remove(); }); ultima=0; return; } } else if(tab && !["inicio","mercadillo","bic"].includes(tab)) return; const t=Date.now(); if(t-ultima<15000) return; ultima=t; setTimeout(lanzar,300); };
+    const alCargar=()=>{ try{ if(!navidad && typeof S!=="undefined" && S.uid && !["inicio","mercadillo","bic"].includes(S.tab)) return; }catch(_){} window.hojasOtono(); };
     if(document.readyState==="complete") alCargar(); else addEventListener("load",alCargar);
   }catch(_){}
 })();
