@@ -1070,7 +1070,7 @@ const PEST_NUEVAS=["asamblea","fotos","plenos","bienestar","arboles","prensa","t
 // documentos de «Documentos de la asociación» (Inicio) con punto rojo delante; se quita en cada móvil al pulsarlo
 const DOCS_NUEVOS=["reunion-alcaldia-4-nov-2026-conclusiones","proyecto-horas-sociales-vandalismo","inclusion-lectura-facil"];
 // Avisos nuevos con punto rojo delante del título (Marta, 27-nov): se quita en cada móvil al pulsar el aviso
-const AVISOS_NUEVOS=["aviso-senal-paso-cebra-isaac-diaz-pardo","aviso-bolardo-isaac-diaz-pardo","aviso-estanque-patos-parque-rosalia-30nov","aviso-sopladores-ecolugo-calfensa-1dic","prensa-estanque-patos-30nov"]; // 1-dic: estanque, sopladores y noticia del estanque en Prensa
+const AVISOS_NUEVOS=["aviso-armando-duran-entrada-pintor-corredoira-2dic","aviso-senal-paso-cebra-isaac-diaz-pardo","aviso-bolardo-isaac-diaz-pardo","aviso-estanque-patos-parque-rosalia-30nov","aviso-sopladores-ecolugo-calfensa-1dic","prensa-estanque-patos-30nov"]; // 2-dic: Armando Durán // 1-dic: estanque, sopladores y noticia del estanque en Prensa
 function avisoNuevo(id){ if(!AVISOS_NUEVOS.includes(id)) return false; try{ return !localStorage.getItem("recatelo-aviso-visto-"+id); }catch(_){ return false; } }
 document.addEventListener("click", e=>{ const a=e.target.closest("article"), d=a&&a.querySelector("[data-avnuevo]"); if(d){ try{ localStorage.setItem("recatelo-aviso-visto-"+d.dataset.avnuevo,"1"); }catch(_){} d.remove(); } }, true);
 // Carpetas de fotos con punto rojo hasta que cada socio las abre (Marta, 27-nov)
