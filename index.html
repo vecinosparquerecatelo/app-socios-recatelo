@@ -3445,7 +3445,12 @@ async function cargarPrivado(){
         const PG2=66, banda=[]; for(let y0=-PG2;y0<H;y0+=PG2){ const y1=y0+PG2*.55; let pts=[]; for(let t=0;t<=1.0001;t+=.012){ const ey=y0+(y1-y0)*t; pts.push([ed(ey)*t+1, ey+5*Math.sin(Math.PI*t)]); } banda.push(pts); }
         banda.forEach(pts=>{ pts.forEach(([x,y],q)=>{ for(let h=0;h<10;h++){ const an=rnd()*Math.PI*2, l=3.2+rnd()*5.5; gv+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${(Math.cos(an)*l).toFixed(1)} ${(Math.sin(an)*l).toFixed(1)}" stroke="${VERDES[(h+q)%VERDES.length]}"/>`; } });
           let seg=""; pts.forEach(([x,y],q)=>{ const a=q/6.5*Math.PI; const yy=y+4.5*Math.sin(a); if(Math.cos(a)>0){ seg+=(seg?" L":"M")+x.toFixed(1)+" "+yy.toFixed(1); if(q%3===0) gl+=luz(x,yy,gi++,"lzgT"); } else if(seg){ gw+=seg; seg=""; } }); gw+=seg; });
-        let d=`<g stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".97">${gv}</g><path d="${gw}" ${HILO}/>`; const sec=["camp","baston","casc","campV","baston","camp","casc","bastonV"], SZ=[1,1.25,.9,1.15,1.35,.95,1.2,1.05];
+        /* acebo que trepa por la madera, por debajo de la guirnalda (Marta, 2-dic) */
+        let tr="", st="M"; const vx=y=>11+8*Math.sin(y/38)+2*Math.sin(y/13);
+        for(let y=H;y>=-6;y-=3) st+=(st==="M"?"":" L")+vx(y).toFixed(1)+" "+y;
+        tr+=`<path d="${st}" stroke="#3b5a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+        for(let y=H-4,k=0;y>-6;y-=9,k++){ const x=vx(y), sd=k%2?1:-1, c=["#3f7f45","#356f3b","#4a8a4c","#2f6b3a"][k%4]; tr+=hojaAc(x,y,sd>0?-35-(k%3)*10:-145+(k%3)*10,.34+(k%3)*.04,c); if(k%4===1) tr+=bayas(x+sd*2,y+1,.62); }
+        let d=tr+`<g stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".97">${gv}</g><path d="${gw}" ${HILO}/>`; const sec=["camp","baston","casc","campV","baston","camp","casc","bastonV"], SZ=[1,1.25,.9,1.15,1.35,.95,1.2,1.05];
         banda.forEach((pts,k)=>{ const z=SZ[k%SZ.length], [ex,ey]=pts[pts.length-1], [mx,my]=pts[Math.floor(pts.length*.45)], [qx,qy]=pts[Math.floor(pts.length*.75)];
           d+=`<g transform="translate(${(ex-1).toFixed(1)} ${ey.toFixed(1)})">${hojaAc(0,0,-40,.5)}${hojaAc(0,0,30,.5,"#4a8a4c")}${hojaAc(0,0,(k%2?-95:85),.42,"#356f3b")}${bayas(2,0,1)}</g>`+(k%2?lazo(ex+1,ey+2,.75*z).replace(/url\(#terc\)/g,"url(#tercVt)").replace(/#6e0d1b/g,"#123d22").replace(/#8f1424/g,"#1b5530").replace(/#e0606c/g,"#8fd19a"):lazo(ex+1,ey+2,.78*z));
           const t=sec[k%sec.length]; d+= t.startsWith("camp")?campanaLazo(mx,my+3,4,.62*z) : t.startsWith("baston")?bastColg(mx,my+3,4,.62*z) : cascColg(mx,my+3,3,.5*z);
