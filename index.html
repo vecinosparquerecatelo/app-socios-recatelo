@@ -1072,7 +1072,7 @@ const PEST_NUEVAS=["asamblea","fotos","plenos","bienestar","arboles","prensa","t
 // documentos de «Documentos de la asociación» (Inicio) con punto rojo delante; se quita en cada móvil al pulsarlo
 const DOCS_NUEVOS=["reunion-alcaldia-4-nov-2026-conclusiones","proyecto-horas-sociales-vandalismo","inclusion-lectura-facil"];
 // Avisos nuevos con punto rojo delante del título (Marta, 27-nov): se quita en cada móvil al pulsar el aviso
-const AVISOS_NUEVOS=["aviso-limpieza-escalinata-cidade-viveiro-4dic","aviso-felicitacion-gonzalo-gonzalez-tenis-3dic","prensa-gonzalo-gonzalez-tenis-27nov","aviso-agenda-navidad-concello-3dic","aviso-armando-duran-entrada-pintor-corredoira-2dic","aviso-senal-paso-cebra-isaac-diaz-pardo","aviso-bolardo-isaac-diaz-pardo","aviso-estanque-patos-parque-rosalia-30nov","aviso-sopladores-ecolugo-calfensa-1dic","prensa-estanque-patos-30nov"]; // 3-dic: Navidad en la agenda // 2-dic: Armando Durán // 1-dic: estanque, sopladores y noticia del estanque en Prensa
+const AVISOS_NUEVOS=["aviso-musica-navidad-coro-6dic","aviso-limpieza-escalinata-cidade-viveiro-4dic","aviso-felicitacion-gonzalo-gonzalez-tenis-3dic","prensa-gonzalo-gonzalez-tenis-27nov","aviso-agenda-navidad-concello-3dic","aviso-armando-duran-entrada-pintor-corredoira-2dic","aviso-senal-paso-cebra-isaac-diaz-pardo","aviso-bolardo-isaac-diaz-pardo","aviso-estanque-patos-parque-rosalia-30nov","aviso-sopladores-ecolugo-calfensa-1dic","prensa-estanque-patos-30nov"]; // 3-dic: Navidad en la agenda // 2-dic: Armando Durán // 1-dic: estanque, sopladores y noticia del estanque en Prensa
 function avisoNuevo(id){ if(!AVISOS_NUEVOS.includes(id)) return false; try{ return !localStorage.getItem("recatelo-aviso-visto-"+id); }catch(_){ return false; } }
 document.addEventListener("click", e=>{ const a=e.target.closest("article"), d=a&&a.querySelector("[data-avnuevo]"); if(d){ try{ localStorage.setItem("recatelo-aviso-visto-"+d.dataset.avnuevo,"1"); }catch(_){} d.remove(); } }, true);
 // Carpetas de fotos con punto rojo hasta que cada socio las abre (Marta, 27-nov)
@@ -1225,6 +1225,7 @@ function exportarTextos(){
 document.addEventListener("click", e=>{ if(e.target.closest("[data-export-gl]")) exportarTextos(); });
 
 function attach(it){ return (it.photo ? `<img class="att" src="${imgSrc(it.photo)}" alt="${esc(T(it))}" loading="lazy" onerror="this.remove()">` : "")
+  + (it.enlace ? `<div><a class="btn ghost small" href="${esc(it.enlace)}" target="_blank" rel="noopener">${esc((GLX()&&it.enlaceNombreGl)||it.enlaceNombre||"Abrir enlace")}</a></div>` : "")
   + (it.doc ? `<div><a class="btn ghost small" href="${esc(docHref(GLX()&&(it.docGl||it.doc2)||it.doc))}" target="_blank" rel="noopener" data-lee="${esc(it.id)}">📄 Abrir documento${it.docName&&!it.doc2&&!(GLX()&&it.docGl)?": "+esc(it.docName):""}</a></div>${lectoresDe(it.id)}` : ""); }
 /* ---------- quién ha abierto cada documento (solo lo ve la directiva) ---------- */
 function lectoresDe(id){
@@ -3563,14 +3564,22 @@ async function cargarPrivado(){
     /* Suenan cada vez que se entra en Inicio: al pulsar la pestaña Inicio, o con el primer toque si la app se abre en Inicio (el móvil no deja sonar sin un toque) */
     let pendiente=true, au=null, tocando=false, abierto=false, tt=0;
     const audio=()=>{ if(!au){ au=new Audio(CASCABELES); au.preload="auto"; try{ au.load(); }catch(_){} } return au; };
+    /* Navidad acuarela: tras los cascabeles, «Adeste Fideles» por The St. Joseph's Convent Choir (disco Oriole 78 rpm, hacia 1921, dominio público), servido desde Internet Archive */
+    const CORO_URL="https://archive.org/download/78_adeste-fidelis_the-st-josephs-convent-choir_gbia0285986b/ADESTE%20FIDELIS%20-%20THE%20ST.%20JOSEPH'S%20CONVENT%20CHOIR.mp3";
+    let co=null, coT=0, coF=0;
+    const conCoro=()=>{ try{ return !!navidad; }catch(_){ return false; } };
+    const coro=()=>{ if(!co&&conCoro()){ co=new Audio(CORO_URL); co.preload="metadata"; } return co; };
+    const coroPrep=()=>{ const c=coro(); if(!c||c._ok) return; try{ c.muted=true; const pr=c.play(); if(pr&&pr.then) pr.then(()=>{ c.pause(); c.muted=false; c._ok=1; }).catch(()=>{ c.muted=false; }); }catch(_){} };
+    const coroPara=()=>{ clearTimeout(coT); clearInterval(coF); const c=co; if(!c||c.paused) return; let v=c.volume; coF=setInterval(()=>{ v-=.06; if(v<=0){ clearInterval(coF); c.pause(); c.volume=.75; } else c.volume=v; },80); };
+    const coroTras=()=>{ const c=coro(); if(!c) return; coroPrep(); clearTimeout(coT); clearInterval(coF); coT=setTimeout(()=>{ try{ if(!enInicio()||document.visibilityState!=="visible") return; c.muted=false; c.currentTime=0; c.volume=0; const pr=c.play(); let v=0; coF=setInterval(()=>{ v+=.05; if(v>=.75){ c.volume=.75; clearInterval(coF); } else c.volume=v; },120); if(pr&&pr.catch) pr.catch(()=>{}); }catch(_){} },8200); };
     const campanas=()=>{ try{ if(!navidad||!pendiente||tocando||typeof S==="undefined"||!S.uid||S.tab!=="inicio") return;
       const a=audio(); a.muted=false; a.volume=.8; try{ a.currentTime=0; }catch(_){} tocando=true; clearTimeout(tt); tt=setTimeout(()=>{ tocando=false; },3000);
-      const pr=a.play(); if(pr&&pr.then) pr.then(()=>{ pendiente=false; tocando=false; abierto=true; }).catch(()=>{ tocando=false; }); else { pendiente=false; tocando=false; } }catch(_){ tocando=false; } };
+      const pr=a.play(); coroTras(); if(pr&&pr.then) pr.then(()=>{ pendiente=false; tocando=false; abierto=true; }).catch(()=>{ tocando=false; }); else { pendiente=false; tocando=false; } }catch(_){ tocando=false; } };
     /* Con el primer toque en cualquier pestaña se deja el sonido preparado (sin que suene), para que luego suene seguro al entrar en Inicio */
-    const desbloquear=()=>{ try{ if(abierto||tocando||!navidad) return; if(typeof S!=="undefined"&&S.tab==="inicio"&&pendiente) return; const a=audio(); a.muted=true; const pr=a.play(); if(pr&&pr.then) pr.then(()=>{ a.pause(); try{ a.currentTime=0; }catch(_){} a.muted=false; abierto=true; }).catch(()=>{ a.muted=false; }); }catch(_){} };
+    const desbloquear=()=>{ try{ if(navidad) coroPrep(); if(abierto||tocando||!navidad) return; if(typeof S!=="undefined"&&S.tab==="inicio"&&pendiente) return; const a=audio(); a.muted=true; const pr=a.play(); if(pr&&pr.then) pr.then(()=>{ a.pause(); try{ a.currentTime=0; }catch(_){} a.muted=false; abierto=true; }).catch(()=>{ a.muted=false; }); }catch(_){} };
     if(navidad){ audio(); ["touchend","click","keydown"].forEach(ev=>addEventListener(ev,()=>{ campanas(); desbloquear(); },true));
       /* Al volver a la app (estaba en segundo plano) estando en Inicio, vuelven a sonar */
-      const volver=()=>{ if(document.visibilityState==="visible"&&enInicio()){ pendiente=true; setTimeout(campanas,250); } };
+      const volver=()=>{ if(document.visibilityState!=="visible") coroPara(); if(document.visibilityState==="visible"&&enInicio()){ pendiente=true; setTimeout(campanas,250); } };
       document.addEventListener("visibilitychange",volver); addEventListener("pageshow",e=>{ if(e.persisted) volver(); }); }
     let ultima=0;
     /* Navidad: la rama se queda fija en todas las pestañas; lo que cae y los cascabeles, solo en Inicio (Marta, 1-dic) */
@@ -3578,7 +3587,7 @@ async function cargarPrivado(){
       ra.animate([{opacity:0},{opacity:.95}],{duration:1600,easing:"ease-in-out",fill:"forwards"});
       if(sv) sv.animate(Array.from({length:37},(_,i)=>({transform:"rotate("+(3.6+1*Math.sin(i/36*2*Math.PI)).toFixed(3)+"deg)"})),{duration:9000,iterations:Infinity,easing:"linear"}); };
     const enInicio=tab=>{ try{ return (tab||S.tab)==="inicio"; }catch(_){ return true; } };
-    window.hojasOtono=(tab)=>{ if(navidad){ if(enInicio(tab)){ if(tab) pendiente=true; campanas(); setTimeout(campanas,400); } else pendiente=false; } if(navidad){ ramaFija(); if(!enInicio(tab)){ document.querySelectorAll(".hoja-cae").forEach(e=>{ try{ e.getAnimations().forEach(x=>x.cancel()); }catch(_){} e.remove(); }); ultima=0; return; } } else if(tab && !["inicio","mercadillo","bic"].includes(tab)) return; const t=Date.now(); if(t-ultima<15000) return; ultima=t; setTimeout(lanzar,300); };
+    window.hojasOtono=(tab)=>{ if(navidad){ if(enInicio(tab)){ if(tab) pendiente=true; campanas(); setTimeout(campanas,400); } else { pendiente=false; coroPara(); } } if(navidad){ ramaFija(); if(!enInicio(tab)){ document.querySelectorAll(".hoja-cae").forEach(e=>{ try{ e.getAnimations().forEach(x=>x.cancel()); }catch(_){} e.remove(); }); ultima=0; return; } } else if(tab && !["inicio","mercadillo","bic"].includes(tab)) return; const t=Date.now(); if(t-ultima<15000) return; ultima=t; setTimeout(lanzar,300); };
     const alCargar=()=>{ try{ if(!navidad && typeof S!=="undefined" && S.uid && !["inicio","mercadillo","bic"].includes(S.tab)) return; }catch(_){} window.hojasOtono(); };
     if(document.readyState==="complete") alCargar(); else addEventListener("load",alCargar);
   }catch(_){}
