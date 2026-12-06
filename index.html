@@ -1073,8 +1073,10 @@ const PEST_NUEVAS=["asamblea","fotos","plenos","bienestar","arboles","prensa","t
 const DOCS_NUEVOS=["reunion-alcaldia-4-nov-2026-conclusiones","proyecto-horas-sociales-vandalismo","inclusion-lectura-facil"];
 // Avisos nuevos con punto rojo delante del título (Marta, 27-nov): se quita en cada móvil al pulsar el aviso
 const AVISOS_NUEVOS=["aviso-musica-navidad-coro-6dic","aviso-limpieza-escalinata-cidade-viveiro-4dic","aviso-felicitacion-gonzalo-gonzalez-tenis-3dic","prensa-gonzalo-gonzalez-tenis-27nov","aviso-agenda-navidad-concello-3dic","aviso-armando-duran-entrada-pintor-corredoira-2dic","aviso-senal-paso-cebra-isaac-diaz-pardo","aviso-bolardo-isaac-diaz-pardo","aviso-estanque-patos-parque-rosalia-30nov","aviso-sopladores-ecolugo-calfensa-1dic","prensa-estanque-patos-30nov"]; // 3-dic: Navidad en la agenda // 2-dic: Armando Durán // 1-dic: estanque, sopladores y noticia del estanque en Prensa
-function avisoNuevo(id){ if(!AVISOS_NUEVOS.includes(id)) return false; try{ return !localStorage.getItem("recatelo-aviso-visto-"+id); }catch(_){ return false; } }
-document.addEventListener("click", e=>{ const a=e.target.closest("article"), d=a&&a.querySelector("[data-avnuevo]"); if(d){ try{ localStorage.setItem("recatelo-aviso-visto-"+d.dataset.avnuevo,"1"); }catch(_){} d.remove(); } }, true);
+/* Versión del punto rojo: al subirla, el aviso vuelve a salir como nuevo aunque ya se hubiera abierto */
+const AVISO_VER={"aviso-musica-navidad-coro-6dic":"-2"};
+function avisoNuevo(id){ if(!AVISOS_NUEVOS.includes(id)) return false; try{ return !localStorage.getItem("recatelo-aviso-visto-"+id+(AVISO_VER[id]||"")); }catch(_){ return false; } }
+document.addEventListener("click", e=>{ const a=e.target.closest("article"), d=a&&a.querySelector("[data-avnuevo]"); if(d){ try{ localStorage.setItem("recatelo-aviso-visto-"+d.dataset.avnuevo+(AVISO_VER[d.dataset.avnuevo]||""),"1"); }catch(_){} d.remove(); } }, true);
 // Carpetas de fotos con punto rojo hasta que cada socio las abre (Marta, 27-nov)
 const CARPETAS_NUEVAS=["Fotos denuncia","Curso de cestería tradicional 2025","Cantos de taberna"];
 function carpetaNueva(a){ if(!CARPETAS_NUEVAS.includes(a)) return false; const k="recatelo-carpeta-vista-27nov-"+a; if(S.tab==="fotos"&&S.filter.fotos===a){ try{ localStorage.setItem(k,"1"); }catch(_){} return false; } try{ return !localStorage.getItem(k); }catch(_){ return false; } }
