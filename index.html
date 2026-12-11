@@ -1155,14 +1155,14 @@ document.addEventListener("click", async e=>{ const b=e.target.closest("[data-as
     <tbody>${l.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.nombre||nombreDe(x.uid))}</td><td>${esc(rep(x))}</td><td>${esc(x.n||"")}</td><td>${esc(fh(x))}</td></tr>`).join("")}</tbody></table>
     <h2>${T("Votos delegados que lleva cada persona","Votos delegados que leva cada persoa")}</h2>
     <table class="ai-res"><tbody>${Object.entries(porRep).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([r,n])=>`<tr><td>${esc(r)}</td><td>${n}</td></tr>`).join("")}</tbody></table>
-    <p class="ai-nota">${T("Cada delegación va a continuación en su propia hoja.","Cada delegación vai a continuación na súa propia folla.")}</p></section>`;
-  const hojas=l.map((x,i)=>{ const t=(x.texto||"").split("\n"); return `<section class="ai-pag">${cab}<h1>${esc(t[0]||"")}</h1><p class="ai-sub">${esc(t[1]||"")}</p>
+    <h2>${T("Delegaciones","Delegacións")}</h2>`;
+  const hojas=l.map((x,i)=>{ const t=(x.texto||"").split("\n"); return `<div class="ai-del"><h3><span>${i+1}.</span> ${esc(t[0]||"")}</h3>
     <div class="ai-txt">${esc(t.slice(2).join("\n").trim())}</div>
-    <div class="ai-reg"><span>${T("Enviada desde la app de socios","Enviada dende a app de socios")}</span><span>${T("Nº de registro","Nº de rexistro")}: <b>${esc(x.n||"")}</b></span><span>${esc(fh(x))}</span><span>${i+1} / ${l.length}</span></div></section>`; }).join("");
+    <div class="ai-reg"><span>${T("Enviada desde la app de socios","Enviada dende a app de socios")}</span><span>${T("Nº de registro","Nº de rexistro")}: <b>${esc(x.n||"")}</b></span><span>${esc(fh(x))}</span></div></div>`; }).join("");
   document.getElementById("asam-imp")?.remove();
   const d=document.createElement("div"); d.id="asam-imp";
   d.innerHTML=`<style>@page{size:A4;margin:16mm 18mm}#asam-imp{font:10.5pt/1.5 Georgia,"Times New Roman",serif;color:#1f2a24}
-    #asam-imp .ai-pag{break-after:page;page-break-after:always}#asam-imp .ai-pag:last-child{break-after:auto;page-break-after:auto}
+    #asam-imp .ai-del{break-inside:avoid;page-break-inside:avoid;border-top:.6pt solid #c9d3cc;padding:8px 0 6px}#asam-imp .ai-del h3{font:700 10pt Georgia,serif;color:#2f6b4a;letter-spacing:.04em;margin:0 0 3px}#asam-imp .ai-del h3 span{color:#b8963e}
     #asam-imp .ai-cab{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1.5pt solid #b8963e;padding-bottom:8px;margin-bottom:18px}
     #asam-imp .ai-cab img{height:21mm;width:auto}#asam-imp .ai-cab p{margin:0;text-align:right;font:italic 9.5pt/1.4 Georgia,serif;color:#2f6b4a}
     #asam-imp h1{font:700 15pt/1.2 Georgia,serif;color:#2f6b4a;letter-spacing:.04em;margin:0 0 4px}#asam-imp h2{font:700 11.5pt Georgia,serif;color:#2f6b4a;margin:20px 0 6px}
@@ -1171,8 +1171,8 @@ document.addEventListener("click", async e=>{ const b=e.target.closest("[data-as
     #asam-imp th,#asam-imp td{border:.6pt solid #c9d3cc;padding:4px 6px;vertical-align:top}#asam-imp tr{break-inside:avoid}
     #asam-imp .ai-res{width:auto;min-width:55%}#asam-imp .ai-res td:last-child{text-align:center;font-weight:700;width:3em}
     #asam-imp .ai-nota{margin-top:14px;font-size:9pt;color:#4b5a52}
-    #asam-imp .ai-txt{white-space:pre-wrap;text-align:justify;font-size:11pt;line-height:1.65;margin:8px 0 26px}
-    #asam-imp .ai-reg{display:flex;flex-wrap:wrap;gap:4px 18px;border-top:.6pt solid #b8963e;padding-top:8px;font-size:8.5pt;color:#4b5a52}</style>${rel}${hojas}`;
+    #asam-imp .ai-txt{white-space:pre-line;text-align:justify;font-size:9.5pt;line-height:1.4;margin:0 0 4px}
+    #asam-imp .ai-reg{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:8pt;color:#4b5a52}</style>${rel}${hojas}</section>`;
   document.body.appendChild(d); document.body.classList.add("asam-imp");
   const fin=()=>{ document.body.classList.remove("asam-imp"); d.remove(); removeEventListener("afterprint",fin); };
   addEventListener("afterprint",fin);
