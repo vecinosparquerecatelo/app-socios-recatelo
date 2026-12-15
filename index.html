@@ -1140,6 +1140,22 @@ document.addEventListener("click", async e=>{ const b=e.target.closest("[data-as
   const blob=await new Promise(res=>c.toBlob(res,"image/png")); const name="justificante-"+(r.n||k)+".png", file=new File([blob],name,{type:"image/png"});
   try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }catch(er){ if(er&&er.name==="AbortError") return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); });
+/* Enviar las delegaciones al correo de la asociación para imprimirlas (Marta, 15-dic). Abre el correo/Compartir con todo escrito. */
+document.addEventListener("click", async e=>{ const b=e.target.closest("[data-asammail]"); if(!b||!S.canEdit) return; b.disabled=true;
+  try{ if(S.db){ const snap=await S.db.collection("buzon").get(); S.buzonAll=snap.docs.map(d=>({uid:d.id,...d.data()})); } }catch(x){}
+  b.disabled=false;
+  const gl=window.IDIOMA==="gl", T=(es,g)=>gl?g:es;
+  const l=(S.buzonAll||[]).filter(d=>d.asamblea&&d.asamblea.delegacion).map(d=>({uid:d.uid,...d.asamblea.delegacion})).sort((a,b)=>(a.at||"").localeCompare(b.at||""));
+  if(!l.length) return;
+  const rep=x=>{ const m=(x.texto||"").match(/voto en (.+?)(,|\n|$)/); return m?m[1].trim():""; };
+  const fh=x=>{ const f=asamFecha(x.at,gl); return f.f+", "+f.h; };
+  const porRep={}; l.forEach(x=>{ const r=rep(x)||"—"; porRep[r]=(porRep[r]||0)+1; });
+  const L=[T("RELACIÓN DE DELEGACIONES DE VOTO","RELACIÓN DE DELEGACIÓNS DE VOTO"),T("Asamblea General Ordinaria y Extraordinaria · martes, 15 de diciembre de 2026","Asemblea Xeral Ordinaria e Extraordinaria · martes, 15 de decembro de 2026"),T("Total: ","Total: ")+l.length,""]
+    .concat(l.map((x,i)=>(i+1)+". "+(x.nombre||nombreDe(x.uid))+T(" → delega en "," → delega en ")+rep(x)+" · nº "+(x.n||"")+" · "+fh(x)),["",T("VOTOS DELEGADOS QUE LLEVA CADA PERSONA","VOTOS DELEGADOS QUE LEVA CADA PERSOA")],
+      Object.entries(porRep).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([r,n])=>"- "+r+": "+n),["","————————————————————",""],
+      l.map((x,i)=>(i+1)+". "+(x.texto||"").trim()+"\n"+T("Enviada desde la app · nº de registro ","Enviada dende a app · nº de rexistro ")+(x.n||"")+" · "+fh(x)+"\n\n————————————————————\n"));
+  const txt=L.join("\n"), asunto=T("Delegaciones de voto · Asamblea 15 de diciembre de 2026","Delegacións de voto · Asemblea 15 de decembro de 2026");
+  location.href="mailto:vecinosparquerecatelo@gmail.com?subject="+encodeURIComponent(asunto)+"&body="+encodeURIComponent(txt); });
 /* Imprimir delegaciones de voto (Marta, 11-dic): relación para la Mesa + una hoja por delegación. Solo directiva. */
 document.addEventListener("click", async e=>{ const b=e.target.closest("[data-asamimp]"); if(!b||!S.canEdit) return; b.disabled=true;
   try{ if(S.db){ const snap=await S.db.collection("buzon").get(); S.buzonAll=snap.docs.map(d=>({uid:d.id,...d.data()})); } }catch(x){}
@@ -2238,7 +2254,7 @@ const VIEWS = {
     /* Lista para la directiva: hojas enviadas desde la app (buzón privado de cada socio) */
     const recibidas=()=>{ const tipos=[["delegacion",T("Delegaciones de voto recibidas","Delegacións de voto recibidas")],["candidatura",T("Candidaturas recibidas","Candidaturas recibidas")]];
       return `<article class="card asam-rec"><h3>📥 ${T("Hojas recibidas","Follas recibidas")} <span class="meta">(${T("solo lo ve la directiva","só o ve a directiva")})</span></h3><button type="button" class="btn ghost small" data-asamact>🔄 ${T("Actualizar","Actualizar")}</button>${tipos.map(([k,tt])=>{ const l=(S.buzonAll||[]).filter(d=>d.asamblea&&d.asamblea[k]).map(d=>({uid:d.uid,...d.asamblea[k]})).sort((a,b)=>(a.at||"").localeCompare(b.at||""));
-        return `<h4>${tt}: ${l.length}</h4>${k==="delegacion"&&l.length?`<button type="button" class="btn small" data-asamimp style="margin:0 0 8px">🖨️ ${T("Imprimir las delegaciones","Imprimir as delegacións")}</button>`:""}${l.length?l.map(x=>`<details class="lectores"><summary><strong>${esc(x.nombre||nombreDe(x.uid))}</strong> <span class="meta">· ${esc(fechaH(x.at))}${x.n?" · nº "+esc(x.n):""}</span></summary><pre class="asam-pre">${esc(x.texto||"")}</pre></details>`).join(""):`<p class="meta" style="margin:0">${T("Todavía ninguna.","Aínda ningunha.")}</p>`}`; }).join("")}
+        return `<h4>${tt}: ${l.length}</h4>${k==="delegacion"&&l.length?`<button type="button" class="btn small" data-asamimp style="margin:0 0 8px">🖨️ ${T("Imprimir las delegaciones","Imprimir as delegacións")}</button> <button type="button" class="btn ghost small" data-asammail style="margin:0 0 8px">✉️ ${T("Enviar a mi correo","Enviar ao meu correo")}</button>`:""}${l.length?l.map(x=>`<details class="lectores"><summary><strong>${esc(x.nombre||nombreDe(x.uid))}</strong> <span class="meta">· ${esc(fechaH(x.at))}${x.n?" · nº "+esc(x.n):""}</span></summary><pre class="asam-pre">${esc(x.texto||"")}</pre></details>`).join(""):`<p class="meta" style="margin:0">${T("Todavía ninguna.","Aínda ningunha.")}</p>`}`; }).join("")}
         ${(()=>{ const v=(S.lectAll||[]).filter(d=>d.pestanas&&d.pestanas.asamblea).sort((a,b)=>(b.pestanas.asamblea.ultima||"").localeCompare(a.pestanas.asamblea.ultima||""));
           return `<details class="lectores"><summary><strong>👁 ${T("Han entrado en esta pestaña","Entraron nesta lapela")}: ${v.length}</strong></summary><p class="meta" style="margin:6px 0">${T("Sirve para preguntar a quien entró antes de que se guardara en la app si mandó su hoja por correo (esas no llegaron).","Serve para preguntar a quen entrou antes de que se gardase na app se mandou a súa folla por correo (esas non chegaron).")}</p><ul>${v.map(d=>`<li>${esc(nombreDeL(d))} · ${esc(fechaHora(d.pestanas.asamblea.ultima))}</li>`).join("")}</ul></details>`; })()}</article>`; };
     const fila=(k,ico,tt,sub,rell)=>`<article class="card asam-hoja"><div class="asam-ico" aria-hidden="true">${ico}</div><div class="asam-txt"><h3>${tt}</h3><p class="meta">${sub}${rell?` <span class="asam-rell">${T("Rellenable","Para encher")}</span>`:""}</p>
