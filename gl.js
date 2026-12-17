@@ -984,6 +984,7 @@ window.GL_DICT = {
 "Si ves un animal maltratado o abandonado, puedes avisar al 112.": "Se ves un animal maltratado ou abandonado, podes avisar ao 112.",
 "Protección arboleda": "Protección da arboreda",
 "Patrimonio y arquitectura": "Patrimonio e arquitectura",
+"Árboles singulares del parque": "Árbores senlleiras do parque",
 "Artículo 2º.- Fines. Punto 11º": "Artigo 2º.- Fins. Punto 11º",
 "En el punto 6º también se recoge la «Mejora de la situación actual de parques y jardines».": "No punto 6º tamén se recolle a «Mellora da situación actual de parques e xardíns».",
 "Leyes que protegen árboles y plantas": "Leis que protexen árbores e plantas",
