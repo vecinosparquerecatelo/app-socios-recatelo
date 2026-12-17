@@ -2307,7 +2307,7 @@ const VIEWS = {
       <article class="card ar-sec"><h3>🎯 ${T("Objetivos para 2027","Obxectivos para 2027")}</h3>
         <ul class="ar-obj">${OBJ.map(([i,x])=>`<li><span class="ic" aria-hidden="true">${i}</span><span>${x}</span></li>`).join("")}</ul></article>
       <article class="card ar-fin"><p style="margin:0">${T("Gracias a todas las personas que vinieron y a quienes delegaron su voto. Seguimos trabajando por el barrio.","Grazas a todas as persoas que viñeron e a quen delegou o seu voto. Seguimos traballando polo barrio.")}</p>
-        <div class="fir"><b>Marta Fernández Rodríguez</b><span class="meta">${T("La Presidenta","A Presidenta")}</span></div></article>
+        <div class="fir"><b>${T("La Junta Directiva","A Xunta Directiva")}</b></div></article>
       ${S.canEdit?`<details class="card"><summary><strong>📥 ${T("Hojas recibidas de la Asamblea (solo directiva)","Follas recibidas da Asemblea (só directiva)")}</strong></summary>${recibidas()}</details>`:""}
       ${S.canEdit?`<article class="card asam-env"><h3>${T("Avisar a los socios por WhatsApp","Avisar aos socios por WhatsApp")}</h3><p class="meta" style="margin:0">${T("Manda un mensaje con el enlace a este resumen. Solo lo abre quien tiene código de socio.","Manda unha mensaxe coa ligazón a este resumo. Só o abre quen ten código de socio.")}</p>
         <a class="btn small asam-wa" href="https://wa.me/?text=${encodeURIComponent(aviso)}" target="_blank" rel="noopener">${T("Enviar aviso por WhatsApp","Enviar aviso por WhatsApp")}</a></article>`:""}
