@@ -2260,6 +2260,7 @@ const VIEWS = {
 @keyframes arFill{from{stroke-dashoffset:${C.toFixed(1)}}}
 .ar-ring div{position:absolute;inset:0;display:grid;place-items:center;font-size:2rem;font-weight:800;color:var(--green)}
 .ar-part p{margin:0;max-width:20em;font-size:1.02rem;line-height:1.45}
+.ar-cons{display:flex;align-items:center;gap:14px;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--green);color:var(--surface);box-shadow:0 0 0 3px var(--amber-soft)}.ar-cons .n{font-size:1.6rem;font-weight:800;flex:none}.ar-cons b{color:var(--surface)}
 .ar-sec h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:var(--green)}
 .ar-p{padding:12px 0;border-top:1px solid var(--line)}.ar-p:first-of-type{border-top:0;padding-top:2px}
 .ar-ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -2281,9 +2282,10 @@ const VIEWS = {
       <div class="ar-cab"><span class="ar-k">${T("Resumen de la reunión","Resumo da reunión")}</span>
         <div class="ar-fecha"><small>${T("martes","martes")}</small><b>15</b><span>${T("diciembre 2026","decembro 2026")}</span></div>
         <h2>${T("Asamblea General Ordinaria y Extraordinaria","Asemblea Xeral Ordinaria e Extraordinaria")}</h2>
-        <p class="lead">${T("Celebrada en O Vello Cárcere (Lugo). Transcurrió con normalidad y se aprobaron todos los puntos del orden del día.","Celebrada en O Vello Cárcere (Lugo). Transcorreu con normalidade e aprobáronse todos os puntos da orde do día.")}</p></div>
+        <p class="lead">${T("Celebrada en O Vello Cárcere (Lugo). Transcurrió con normalidad y se aprobaron por unanimidad todos los puntos del orden del día.","Celebrada en O Vello Cárcere (Lugo). Transcorreu con normalidade e aprobáronse por unanimidade todos os puntos da orde do día.")}</p></div>
       <article class="card"><div class="ar-part"><div class="ar-ring"><svg width="128" height="128" viewBox="0 0 128 128" aria-hidden="true"><circle class="bg" cx="64" cy="64" r="${R}" fill="none" stroke-width="12"/><circle class="fg" cx="64" cy="64" r="${R}" fill="none" stroke-width="12" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-P/100)).toFixed(1)}"/></svg><div>${P} %</div></div>
-        <p>${T("<b>El "+P+" % de los socios con derecho a voto participó</b> en la Asamblea, en persona o delegando su voto. ¡Muchas gracias!","<b>O "+P+" % dos socios con dereito a voto participou</b> na Asemblea, en persoa ou delegando o seu voto. Moitas grazas!")}</p></div></article>
+        <p>${T("<b>El "+P+" % de los socios con derecho a voto participó</b> en la Asamblea, en persona o delegando su voto. ¡Muchas gracias!","<b>O "+P+" % dos socios con dereito a voto participou</b> na Asemblea, en persoa ou delegando o seu voto. Moitas grazas!")}</p></div>
+        <div class="ar-cons"><span class="n">100 %</span><span>${T("<b>Consenso total.</b> Todos los puntos se aprobaron por unanimidad.","<b>Consenso total.</b> Todos os puntos aprobáronse por unanimidade.")}</span></div></article>
       <article class="card ar-sec"><h3>👥 ${T("Nueva Junta Directiva","Nova Xunta Directiva")}</h3>
         <div class="ar-junta">${JUNTA.map(([n,c],i)=>`<div class="ar-m"><div class="av" aria-hidden="true">${ini(n)}</div><div><b>${n}</b><span>${c}</span></div></div>`).join("")}</div>
         <p class="meta" style="margin:10px 0 0">${T("Elegida por la Asamblea General Extraordinaria.","Elixida pola Asemblea Xeral Extraordinaria.")}</p></article>
