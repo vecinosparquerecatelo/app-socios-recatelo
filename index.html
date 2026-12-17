@@ -1035,9 +1035,7 @@ const MTIPOS = ["Alquilo","Vendo","Dono","Compro","Trueque"];
 const ETIPOS = ["Ofrezco empleo","Busco empleo"];
 const CTIPO = "Comercio y profesionales del barrio";
 /* Anuncios fijos del Mercadiño que pone la asociación (Marta, 17-dic-2026). No se editan ni se quitan desde la app. */
-const MERC_FIJOS = [{uid:"_asociacion", anuncios:[
-  {id:"fijo-cuidadora-1712", fijo:true, tipo:"Busco empleo", titulo:"Mujer responsable se ofrece de interna o por horas para cuidado de personas mayores", texto:"Con referencias.", nombre:"Amarilis González Güemes", contacto:"603 928 856", at:"2026-12-17T08:00:00.000Z"}
-]}];
+let MERC_FIJOS = []; // llegan cifrados en privado.bin (mercFijos), solo socios
 // Publicaciones que siempre deben estar, aunque falten en la base de datos (la directiva puede editarlas o borrarlas)
 let SEMILLAS = []; // avisos fijos: llegan cifrados en privado.bin y solo se abren con la clave que Supabase da a socios y directiva
 const RGPD_VERSION = "2026-10";
@@ -3393,7 +3391,7 @@ function pintarMarca(){
 async function cargarPrivado(){
   if(S.privadoOk || !window.contenidoPrivado) return;
   try{ const p=await window.contenidoPrivado(); if(!p) return;
-    SEMILLAS=p.semillas||[]; GL_ITEMS=p.glItems||{}; PINTRO=p.pintro||{}; PINTRO_GL=p.pintroGl||{}; S.privadoOk=true;
+    SEMILLAS=p.semillas||[]; GL_ITEMS=p.glItems||{}; PINTRO=p.pintro||{}; PINTRO_GL=p.pintroGl||{}; S.privadoOk=true; if(p.glDict&&window.GL_DICT) Object.assign(window.GL_DICT,p.glDict); MERC_FIJOS=p.mercFijos||[]; if(S.mercRaw){ S.mercAll=MERC_FIJOS.concat(S.mercRaw); try{ renderTabs(); renderDatos(); }catch(_){ } }
   }catch(e){}
 }
 (function init(){
@@ -3416,7 +3414,7 @@ async function cargarPrivado(){
       S.loaded = true; renderDatos();
     }, ()=>{ S.loaded=true; render(); });
     db.doc("config/ajustes").onSnapshot(snap=>{ S.logo = snap.exists ? (snap.data().logo||DEFAULT_LOGO) : DEFAULT_LOGO; S.estatutos = snap.exists ? (snap.data().estatutos||null) : null; S.prensaOcultas = snap.exists ? (snap.data().prensaOcultas||[]) : []; paintLogo(); renderDatos(); },()=>{});
-    db.collection("mercadillo").onSnapshot(snap=>{ S.mercAll=MERC_FIJOS.concat(snap.docs.map(d=>{ const x={uid:d.id,...d.data()}; if(Array.isArray(x.anuncios)) x.anuncios=x.anuncios.map(a=>a&&a.tipo==="Tiendas y oficios"?{...a,tipo:CTIPO}:a); return x; })); renderTabs(); renderDatos(); },()=>{});
+    db.collection("mercadillo").onSnapshot(snap=>{ S.mercRaw=snap.docs.map(d=>{ const x={uid:d.id,...d.data()}; if(Array.isArray(x.anuncios)) x.anuncios=x.anuncios.map(a=>a&&a.tipo==="Tiendas y oficios"?{...a,tipo:CTIPO}:a); return x; }); S.mercAll=MERC_FIJOS.concat(S.mercRaw); renderTabs(); renderDatos(); },()=>{});
     db.collection("fotosocios").onSnapshot(snap=>{ S.fotoSoc=snap.docs.map(d=>({uid:d.id,...d.data()})); renderDatos(); },()=>{});
     if(compartidas && window.caches) userP.then(recibirCompartidas);
     startInc(); userP.then(startApoyos); userP.then(startVotos); userP.then(startCuotas); userP.then(startLecturas); userP.then(registrarEntrada); userP.then(()=>registrarPestana(S.tab));
