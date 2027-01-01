@@ -2906,6 +2906,15 @@ function escAviso(gl){
     : (gl ? "O teu móbil non ten instalada a voz para ler. Actívaa en Axustes > Accesibilidade > Saída de texto a voz (motor de Google)." : "Tu móvil no tiene instalada la voz para leer. Actívala en Ajustes > Accesibilidad > Salida de texto a voz (motor de Google).");
   return `<div class="esc-aviso" role="alert">${tx}${ESC.aviso==="sinvoz"&&android?` <a class="esc-chrome" href="${chrome}">${gl?"Abrir en Chrome":"Abrir en Chrome"}</a>`:""}</div>`;
 }
+const ESC_DIR = /(^|[^a-záéíóúñ])(solo|só)(?![a-záéíóúñ])[^.]{0,25}directiva/i;
+function escSoloDirectiva(el){
+  if(el.closest(".lectores") || el.querySelector("input[type=file]") || (el.tagName==="LABEL" && el.closest("label") && el.control && el.control.type==="file")) return true;
+  if(ESC_DIR.test(el.textContent||"")) return true;
+  for(let sec = el.closest("section,article,.card"); sec && sec.id!=="main"; sec = sec.parentElement && sec.parentElement.closest("section,article,.card")){
+    const h = sec.querySelector("h3,h4"); if(h && ESC_DIR.test(h.textContent||"")) return true;
+  }
+  return false;
+}
 // Texto que se lee: títulos, párrafos, listas y tarjetas de la pestaña, en orden; no lee botones, formularios ni lo que está plegado
 function escTrozos(raiz){
   const main = raiz || $("#main"), out = [];
@@ -2913,6 +2922,7 @@ function escTrozos(raiz){
   main.querySelectorAll(sel).forEach(el=>{
     if(el.closest(".escuchar,.esc-pill,button,.filters,form,select,textarea,[aria-hidden='true'],.marca,script,style")) return;
     const d = el.closest("details"); if(d && !d.open && !el.closest("summary")) return;
+    if(escSoloDirectiva(el)) return; // lo que solo ve la directiva (quién lo abrió, registros…) no se lee
     if(el.parentElement && el.parentElement.closest(sel.replace(/,label$/,""))) return; // ya lo lee su contenedor
     let tx = (el.innerText||el.textContent||"")
       .replace(/\s*\n+\s*/g,". ").replace(/([.:;!?])\.\s/g,"$1 ")
@@ -2972,7 +2982,8 @@ async function escSiguiente(){
     const sig = ESC.trozos[ESC.i+1]; if(sig) escUrl(lang, sig.tx); // se prepara el siguiente
     return;
   }
-  if(!("speechSynthesis" in window)){ if(ESC.sono){ ESC.i++; escSiguiente(); } else { ESC.aviso="sinvoz"; escParar(); } return; } // sin voz en el móvil: se salta lo que aún no está grabado
+  // Marta (1-ene 11:10): solo las voces elegidas (4 y 10). Lo que aún no está grabado se salta; la voz del móvil solo si no hay nada grabado en toda la pestaña.
+  if(ESC.sono || ESC.hayGrabado || !("speechSynthesis" in window)){ ESC.i++; escSiguiente(); return; }
   ESC.modo="voz";
   const vz = escVoz(), u = new SpeechSynthesisUtterance(tr.tx);
   u.lang = vz.lang; if(vz.v) u.voice = vz.v; u.rate = ESC.vel;
@@ -2984,9 +2995,10 @@ async function escSiguiente(){
 function escCortar(){ ESC.gen=(ESC.gen||0)+1; if(ESC.audio){ ESC.audio.onended=null; ESC.audio.pause(); } if(window.speechSynthesis) speechSynthesis.cancel(); }
 function escLeer(card){
   const a = escAudio(); a.src = ESC_SIL; a.play().catch(()=>{}); // desbloquea el sonido en iPhone (tiene que ser en el mismo toque)
-  ESC.aviso=null; escCortar(); ESC.hablo=false; ESC.sono=false;
+  ESC.aviso=null; escCortar(); ESC.hablo=false; ESC.sono=false; ESC.hayGrabado=false;
   ESC.card = card!=null ? card : null;
   ESC.trozos = escTrozos(card!=null ? escCards()[card] : null); ESC.i = 0; ESC.on = true; ESC.pausa = false; ESC.tab = S.tab;
+  { const l = IDIOMA==="gl" ? "gl" : "es", tz = ESC.trozos; escIndice().then(idx=>{ if(ESC.trozos===tz) ESC.hayGrabado = tz.some(t=>idx[l].has(escHash(l+"|"+t.tx))); }); }
   escPintar(); escSiguiente();
 }
 function escParar(){
