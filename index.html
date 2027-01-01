@@ -1120,6 +1120,7 @@ function renderTabs(){
 }
 $("#tabs").addEventListener("click", e=>{ const b=e.target.closest("[data-tab]"); if(b) go(b.dataset.tab); });
 function go(tab){
+  if(ESC.on && tab!==S.tab) escParar();
   if(tab!=="mercadillo") S.mercAntes=null;
   registrarPestana(tab);
   S.tab = tab; try{ history.replaceState(null,"","#"+tab) }catch(e){}
@@ -2869,6 +2870,101 @@ function videoEmpezado(){ return [...document.querySelectorAll("#main video")].s
 function renderDatos(){ if(escribiendo()||videoEmpezado()){ RENDER_PEND=true; return; } render(); }
 document.addEventListener("focusout", ()=>{ if(!RENDER_PEND) return; setTimeout(()=>{ if(RENDER_PEND && !escribiendo() && !videoEmpezado()){ RENDER_PEND=false; render(); } }, 1500); });
 document.addEventListener("ended", e=>{ if(e.target.tagName!=="VIDEO"||!RENDER_PEND) return; setTimeout(()=>{ if(RENDER_PEND && !escribiendo() && !videoEmpezado()){ RENDER_PEND=false; render(); } }, 1500); }, true);
+/* Escuchar la pestaña en voz alta (Marta, 1-ene-2027, accesibilidad sensorial): botón 🔊 arriba de algunas pestañas.
+   Usa la voz del propio móvil (speechSynthesis): no manda nada fuera ni gasta datos. Si el móvil no tiene voz en gallego, lee con la castellana. */
+var ESCUCHAR_TABS = ["avisos","comousar","cursos","colectivos","estatutos","bienestar","arboles","patrimonio","senlleiras","bic","telefonos","privacidad"];
+var ESC = { on:false, pausa:false, trozos:[], i:0, el:null, tab:null, vel:1 };
+function escVoz(){
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  const gl = IDIOMA==="gl" && vs.find(v=>/^gl\b/i.test(v.lang));
+  if(gl) return {v:gl, lang:"gl-ES", gl:true};
+  const es = vs.find(v=>/^es[-_]ES/i.test(v.lang)) || vs.find(v=>/^es\b/i.test(v.lang));
+  return {v:es||null, lang:"es-ES", gl:false};
+}
+function escBarra(){
+  if(!ESCUCHAR_TABS.includes(S.tab) || !("speechSynthesis" in window)) return "";
+  const gl = IDIOMA==="gl", activo = ESC.on && ESC.tab===S.tab;
+  const sinGl = gl && !escVoz().gl && (speechSynthesis.getVoices()||[]).length;
+  const t = gl ? {esc:"Escoitar esta páxina", pau:"Pausa", seg:"Seguir", par:"Parar", len:"Máis amodo", nor:"Velocidade normal", ayuda:"Le en voz alta o texto desta pestana.", sin:"Este móbil non ten voz en galego: lerase coa voz castelá."}
+                 : {esc:"Escuchar esta página", pau:"Pausa", seg:"Seguir", par:"Parar", len:"Más despacio", nor:"Velocidad normal", ayuda:"Lee en voz alta el texto de esta pestaña.", sin:""};
+  return `<div class="escuchar${activo?" activo":""}" data-noi18n role="region" aria-label="${t.esc}">
+    ${activo ? `<button type="button" class="esc-b on" data-esc="${ESC.pausa?"seguir":"pausa"}"><span aria-hidden="true">${ESC.pausa?"▶️":"⏸️"}</span> ${ESC.pausa?t.seg:t.pau}</button><button type="button" class="esc-b" data-esc="parar"><span aria-hidden="true">⏹️</span> ${t.par}</button>`
+             : `<button type="button" class="esc-b" data-esc="leer"><span class="esc-ico" aria-hidden="true">🔊</span> ${t.esc}</button>`}
+    <button type="button" class="esc-v" data-esc="vel" aria-pressed="${ESC.vel<1}">🐢 ${ESC.vel<1?t.nor:t.len}</button>
+    <span class="esc-ayuda">${t.ayuda}${sinGl?` ${t.sin}`:""}</span></div>`;
+}
+// Texto que se lee: títulos, párrafos, listas y tarjetas de la pestaña, en orden; no lee botones, formularios ni lo que está plegado
+function escTrozos(){
+  const main = $("#main"), out = [];
+  const sel = "h2,h3,h4,p,li,dt,dd,td,th,summary,.t,.c,.tel-fila,label";
+  main.querySelectorAll(sel).forEach(el=>{
+    if(el.closest(".escuchar,button,.filters,form,select,textarea,[aria-hidden='true'],.marca,script,style")) return;
+    const d = el.closest("details"); if(d && !d.open && !el.closest("summary")) return;
+    if(el.parentElement && el.parentElement.closest(sel.replace(/,label$/,""))) return; // ya lo lee su contenedor
+    let tx = (el.innerText||el.textContent||"")
+      .replace(/\s*\n+\s*/g,". ").replace(/([.:;!?])\.\s/g,"$1 ")
+      .replace(/https?:\/\/\S+/g,"").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,"")
+      .replace(/\s+/g," ").trim();
+    if(!tx || !/[A-Za-zÁÉÍÓÚáéíóúÑñ0-9]/.test(tx)) return;
+    if(/^h[234]$|^summary$/i.test(el.tagName)) tx = tx.replace(/[\s.\-–]+$/,"") + ".";
+    // trozos cortos (algunos móviles cortan la voz si la frase es muy larga): se corta solo entre frases
+    const frases = tx.length>220 ? (tx.match(/.+?(?:[.!?;](?=\s+[A-ZÁÉÍÓÚÑ¿¡0-9])|$)\s*/g) || [tx]) : [tx]; let buf="";
+    for(const f of frases){ if((buf+f).length>220 && buf){ out.push({el, tx:buf.trim()}); buf=""; } buf+=f; }
+    if(buf.trim()) out.push({el, tx:buf.trim()});
+  });
+  return out;
+}
+function escMarcar(el){ document.querySelectorAll(".esc-leyendo").forEach(e=>e.classList.remove("esc-leyendo")); if(el && el.isConnected){ el.classList.add("esc-leyendo"); el.scrollIntoView({block:"center",behavior:"smooth"}); } }
+function escSiguiente(){
+  if(!ESC.on) return;
+  if(ESC.i >= ESC.trozos.length){ escParar(); return; }
+  const tr = ESC.trozos[ESC.i], vz = escVoz(), u = new SpeechSynthesisUtterance(tr.tx);
+  u.lang = vz.lang; if(vz.v) u.voice = vz.v; u.rate = ESC.vel;
+  u.onend = ()=>{ if(!ESC.on || u._cancel) return; ESC.i++; escSiguiente(); };
+  u.onerror = ()=>{ if(!ESC.on || u._cancel) return; ESC.i++; escSiguiente(); };
+  ESC.u = u;
+  // si la pestaña se ha vuelto a pintar (se refresca sola), buscar el mismo texto en la página nueva
+  let el = tr.el; if(!el.isConnected){ const n=escTrozos().find(x=>x.tx===tr.tx); if(n){ el=n.el; tr.el=el; } }
+  escMarcar(el);
+  speechSynthesis.speak(u);
+}
+function escLeer(){
+  speechSynthesis.cancel();
+  ESC.trozos = escTrozos(); ESC.i = 0; ESC.on = true; ESC.pausa = false; ESC.tab = S.tab;
+  escPintar(); escSiguiente();
+}
+function escParar(){
+  ESC.on = false; ESC.pausa = false; if(ESC.u) ESC.u._cancel = true;
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  escMarcar(null); escPintar();
+}
+function escPintar(){ const b=document.querySelector("#main .escuchar"); if(b){ const w=document.createElement("div"); w.innerHTML=escBarra(); b.replaceWith(w.firstElementChild); } }
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-esc]"); if(!b) return;
+  const a = b.dataset.esc;
+  if(a==="leer") escLeer();
+  else if(a==="parar") escParar();
+  else if(a==="pausa"){ ESC.pausa=true; if(ESC.u) ESC.u._cancel=true; speechSynthesis.cancel(); escPintar(); } // pause() falla en Android: se corta y se sigue desde la misma frase
+  else if(a==="seguir"){ ESC.pausa=false; escPintar(); escSiguiente(); }
+  else if(a==="vel"){ ESC.vel = ESC.vel<1 ? 1 : .8; if(ESC.on && !ESC.pausa){ if(ESC.u) ESC.u._cancel=true; speechSynthesis.cancel(); escSiguiente(); } escPintar(); }
+});
+if("speechSynthesis" in window){
+  speechSynthesis.onvoiceschanged = ()=>escPintar(); // las voces llegan tarde en algunos móviles
+  addEventListener("pagehide", ()=>speechSynthesis.cancel());
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden" && ESC.on) escParar(); });
+  const css=document.createElement("style");
+  css.textContent=`.escuchar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--green-soft)}
+  .esc-b{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:10px 16px;min-height:44px;background:var(--green);color:#fff;font:inherit;font-weight:700;font-size:1rem;cursor:pointer}
+  .esc-b.on{background:var(--amber)} .esc-b+.esc-b{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+  .esc-ico{font-size:1.25rem;line-height:1}
+  .esc-v{border:1px solid var(--line);border-radius:999px;padding:8px 12px;min-height:40px;background:var(--surface);color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
+  .esc-v[aria-pressed="true"]{border-color:var(--green);font-weight:700}
+  .esc-ayuda{flex-basis:100%;font-size:.85rem;color:var(--muted)}
+  .escuchar.activo{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;margin:0;justify-content:center;box-shadow:0 6px 24px rgba(0,0,0,.25);background:var(--surface)}
+  .escuchar.activo .esc-ayuda{display:none}
+  .esc-leyendo{background:#fff3b0 !important;color:#0e1511 !important;border-radius:6px;box-shadow:0 0 0 4px #fff3b0;transition:background .2s}`;
+  document.head.appendChild(css);
+}
 function render(){
   RENDER_PEND=false;
   let html = "";
@@ -2885,7 +2981,7 @@ function render(){
     const g = groupOf(S.tab);
     const gsubs=g.subs.filter(([id])=>(id!=="avisosact"&&id!=="sinactivar"&&id!=="compartidos"&&id!=="bloqueos"&&id!=="prensaborrar"&&id!=="quienvota")||S.canEdit);
     if(gsubs.length>1) html += `<div class="filters" role="tablist" aria-label="${esc(g.label)}">${gsubs.map(([id,l])=>`<button data-go="${id}" aria-pressed="${S.tab===id}">${l}${pestNueva(id)?` <span class="punto-rojo" aria-label="Novedad"></span>`:""}</button>`).join("")}</div>`;
-    html += VIEWS[S.tab]();
+    html += escBarra() + VIEWS[S.tab]();
   }
   const keep = {}; for(const id of ["ns-nombre","ns-tel","mc-tipo","mc-precio","mc-titulo","mc-texto","mc-contacto","mc-nombre","bz-texto","bz-contacto","bz-tipo","fi-nombre","fi-dir","fi-tel","fi-email","fi-prio","lt-nombre","lt-dni","lt-n","inc-tipo","inc-texto","bq"]){ const el=document.getElementById(id); if(el) keep[id]=el.value; }
   const abiertos = [...document.querySelectorAll("#main details[id]")].filter(d=>d.open).map(d=>d.id);
