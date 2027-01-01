@@ -2884,8 +2884,7 @@ function escVoz(){
 function escBarra(){
   if(!ESCUCHAR_TABS.includes(S.tab)) return "";
   const hay = "speechSynthesis" in window;
-  const gl = IDIOMA==="gl", activo = hay && ESC.on && ESC.tab===S.tab;
-  const sinGl = hay && gl && !escVoz().gl && (speechSynthesis.getVoices()||[]).length;
+  const gl = IDIOMA==="gl", activo = ESC.on && ESC.tab===S.tab, sinGl = false;
   const t = gl ? {esc:"Escoitar esta páxina", pau:"Pausa", seg:"Seguir", par:"Parar", len:"Máis amodo", nor:"Velocidade normal", ayuda:"Le en voz alta o texto desta pestana.", sin:"Este móbil non ten voz en galego: lerase coa voz castelá."}
                  : {esc:"Escuchar esta página", pau:"Pausa", seg:"Seguir", par:"Parar", len:"Más despacio", nor:"Velocidad normal", ayuda:"Lee en voz alta el texto de esta pestaña.", sin:""};
   return `<div class="escuchar${activo?" activo":""}" data-noi18n role="region" aria-label="${t.esc}">
@@ -2944,31 +2943,51 @@ function escPills(){
   });
 }
 function escMarcar(el){ document.querySelectorAll(".esc-leyendo").forEach(e=>e.classList.remove("esc-leyendo")); if(el && el.isConnected){ el.classList.add("esc-leyendo"); el.scrollIntoView({block:"center",behavior:"smooth"}); } }
-function escSiguiente(){
-  if(!ESC.on) return;
+// Lectura grabada (Marta, 1-ene-2027: voz 4 castellano, voz 10 Brais en galego). Cada trozo tiene su audio cifrado en audio-c/<idioma>/<hash>.mp3.enc;
+// si un trozo no tiene audio (un aviso nuevo, por ejemplo) se lee con la voz del móvil.
+let ESC_IDX = null;
+function escIndice(){ if(!ESC_IDX) ESC_IDX = fetch("audio-c/indice.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(d=>({es:new Set(d.es||[]), gl:new Set(d.gl||[])})).catch(()=>{ ESC_IDX=null; return {es:new Set(),gl:new Set()}; }); return ESC_IDX; }
+function escHash(s){ let h=0x811c9dc5; for(const b of new TextEncoder().encode(s)){ h^=b; h=Math.imul(h,0x01000193)>>>0; } return h.toString(16).padStart(8,"0"); }
+const ESC_SIL = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABAAAAlgAenp6enp6enp6enp6enp6enp6enp6enp6pqampqampqampqampqampqampqampqamptPT09PT09PT09PT09PT09PT09PT09PT09P/////////////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCcQAAAAAAAAJY+/rsqgAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
+function escAudio(){ if(!ESC.audio){ ESC.audio = new Audio(); ESC.audio.preload="auto"; } return ESC.audio; }
+async function escUrl(lang, tx){ const idx = await escIndice(), h = escHash(lang+"|"+tx); if(!idx[lang].has(h) || !window.audioCifrado) return null; return window.audioCifrado("audio-c/"+lang+"/"+h+".mp3"); }
+async function escSiguiente(){
+  if(!ESC.on || ESC.pausa) return;
   if(ESC.i >= ESC.trozos.length){ escParar(); return; }
-  const tr = ESC.trozos[ESC.i], vz = escVoz(), u = new SpeechSynthesisUtterance(tr.tx);
-  u.lang = vz.lang; if(vz.v) u.voice = vz.v; u.rate = ESC.vel;
-  u.onstart = ()=>{ ESC.hablo = true; };
-  u.onend = ()=>{ if(!ESC.on || u._cancel) return; ESC.i++; escSiguiente(); };
-  u.onerror = ()=>{ if(!ESC.on || u._cancel) return; if(!ESC.hablo && !speechSynthesis.getVoices().length){ ESC.aviso="sinmotor"; escParar(); return; } ESC.i++; escSiguiente(); };
-  if(ESC.i===0){ ESC.hablo=false; clearTimeout(ESC.vig); ESC.vig=setTimeout(()=>{ if(ESC.on && !ESC.hablo && !ESC.pausa && !speechSynthesis.speaking && !speechSynthesis.getVoices().length){ ESC.aviso="sinmotor"; escParar(); } },4000); }
-  ESC.u = u;
+  const gen = ESC.gen, tr = ESC.trozos[ESC.i], lang = IDIOMA==="gl" ? "gl" : "es";
   // si la pestaña se ha vuelto a pintar (se refresca sola), buscar el mismo texto en la página nueva
   let el = tr.el; if(!el.isConnected){ const n=escTrozos().find(x=>x.tx===tr.tx); if(n){ el=n.el; tr.el=el; } }
   escMarcar(el);
-  speechSynthesis.speak(u);
+  const url = await escUrl(lang, tr.tx);
+  if(gen!==ESC.gen || !ESC.on) return;
+  if(url){
+    const a = escAudio(); ESC.modo="audio";
+    a.onended = ()=>{ if(gen!==ESC.gen) return; ESC.i++; escSiguiente(); };
+    a.onerror = ()=>{ if(gen!==ESC.gen) return; ESC.i++; escSiguiente(); };
+    a.src = url; a.playbackRate = ESC.vel; ESC.sono = true;
+    a.play().catch(()=>{ if(gen===ESC.gen){ ESC.i++; escSiguiente(); } });
+    const sig = ESC.trozos[ESC.i+1]; if(sig) escUrl(lang, sig.tx); // se prepara el siguiente
+    return;
+  }
+  if(!("speechSynthesis" in window)){ if(ESC.sono){ ESC.i++; escSiguiente(); } else { ESC.aviso="sinvoz"; escParar(); } return; } // sin voz en el móvil: se salta lo que aún no está grabado
+  ESC.modo="voz";
+  const vz = escVoz(), u = new SpeechSynthesisUtterance(tr.tx);
+  u.lang = vz.lang; if(vz.v) u.voice = vz.v; u.rate = ESC.vel;
+  u.onstart = ()=>{ ESC.hablo = true; };
+  u.onend = ()=>{ if(gen!==ESC.gen) return; ESC.i++; escSiguiente(); };
+  u.onerror = ()=>{ if(gen!==ESC.gen) return; if(!ESC.hablo && !speechSynthesis.getVoices().length){ ESC.aviso="sinmotor"; escParar(); return; } ESC.i++; escSiguiente(); };
+  ESC.u = u; speechSynthesis.speak(u);
 }
+function escCortar(){ ESC.gen=(ESC.gen||0)+1; if(ESC.audio){ ESC.audio.onended=null; ESC.audio.pause(); } if(window.speechSynthesis) speechSynthesis.cancel(); }
 function escLeer(card){
-  if(!("speechSynthesis" in window)){ ESC.aviso="sinvoz"; escPintar(); if(card){ const b=document.querySelector("#main .escuchar"); b&&b.scrollIntoView({block:"center",behavior:"smooth"}); } return; }
-  ESC.aviso=null; speechSynthesis.cancel();
+  const a = escAudio(); a.src = ESC_SIL; a.play().catch(()=>{}); // desbloquea el sonido en iPhone (tiene que ser en el mismo toque)
+  ESC.aviso=null; escCortar(); ESC.hablo=false; ESC.sono=false;
   ESC.card = card!=null ? card : null;
   ESC.trozos = escTrozos(card!=null ? escCards()[card] : null); ESC.i = 0; ESC.on = true; ESC.pausa = false; ESC.tab = S.tab;
   escPintar(); escSiguiente();
 }
 function escParar(){
-  ESC.on = false; ESC.card = null; ESC.pausa = false; if(ESC.u) ESC.u._cancel = true;
-  if(window.speechSynthesis) speechSynthesis.cancel();
+  ESC.on = false; ESC.card = null; ESC.pausa = false; escCortar();
   escMarcar(null); escPintar();
 }
 function escPintar(){ const b=document.querySelector("#main .escuchar"); if(b){ const w=document.createElement("div"); w.innerHTML=escBarra(); b.replaceWith(w.firstElementChild); } escPills(); }
@@ -2978,9 +2997,9 @@ document.addEventListener("click", e=>{
   if(a==="leer") escLeer();
   else if(a==="card"){ const n=+b.dataset.card; if(ESC.on && ESC.card===n) escParar(); else escLeer(n); }
   else if(a==="parar") escParar();
-  else if(a==="pausa"){ ESC.pausa=true; if(ESC.u) ESC.u._cancel=true; speechSynthesis.cancel(); escPintar(); } // pause() falla en Android: se corta y se sigue desde la misma frase
-  else if(a==="seguir"){ ESC.pausa=false; escPintar(); escSiguiente(); }
-  else if(a==="vel"){ ESC.vel = ESC.vel<1 ? 1 : .8; if(ESC.on && !ESC.pausa){ if(ESC.u) ESC.u._cancel=true; speechSynthesis.cancel(); escSiguiente(); } escPintar(); }
+  else if(a==="pausa"){ ESC.pausa=true; if(ESC.modo==="audio" && ESC.audio) ESC.audio.pause(); else escCortar(); escPintar(); } // la voz del móvil no se puede pausar en Android: se corta y se sigue desde la misma frase
+  else if(a==="seguir"){ ESC.pausa=false; escPintar(); if(ESC.modo==="audio" && ESC.audio && ESC.audio.src && !ESC.audio.ended) ESC.audio.play().catch(()=>escSiguiente()); else escSiguiente(); }
+  else if(a==="vel"){ ESC.vel = ESC.vel<1 ? 1 : .85; if(ESC.on && !ESC.pausa){ if(ESC.modo==="audio" && ESC.audio) ESC.audio.playbackRate=ESC.vel; else { escCortar(); escSiguiente(); } } escPintar(); }
 });
 { const css=document.createElement("style");
   css.textContent=`.esc-aviso{flex-basis:100%;padding:10px 12px;border-radius:10px;background:var(--amber-soft);color:var(--ink);font-size:.95rem;line-height:1.45}

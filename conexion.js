@@ -86,6 +86,16 @@
     const b = new Uint8Array(buf);
     return crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12));
   }
+  /* Audio de lectura grabado (Marta, 1-ene-2027): audio-c/<idioma>/<hash>.mp3.enc, cifrado como lo demás */
+  const audios = new Map();
+  window.audioCifrado = function(p){
+    if(!audios.has(p)) audios.set(p, (async () => {
+      await ready; const k = await claveApp(); if(!k) throw 0;
+      const r = await fetch(p + ".enc"); if(!r.ok) throw 0;
+      return URL.createObjectURL(new Blob([await descifrar(k, await r.arrayBuffer())], { type: "audio/mpeg" }));
+    })().catch(() => { audios.delete(p); return null; }));
+    return audios.get(p);
+  };
   /* Fotos de los avisos (carteles/) y vídeos (videos/): en el repositorio público solo están cifrados (.enc)
      y se abren con la clave que Supabase da a socios y directiva (Marta, 28-nov: sin código no se puede ver nada).
      Al pintar la app, src="carteles/x.jpg" se cambia por data-csrc y aquí se pone la copia descifrada. */
