@@ -2891,7 +2891,12 @@ function escBarra(){
   const t = gl ? {esc:"Escoitar esta páxina", pau:"Pausa", seg:"Seguir", par:"Parar", len:"Máis amodo", nor:"Velocidade normal", ayuda:"Le en voz alta o texto desta pestana.", sin:"Este móbil non ten voz en galego: lerase coa voz castelá."}
                  : {esc:"Escuchar esta página", pau:"Pausa", seg:"Seguir", par:"Parar", len:"Más despacio", nor:"Velocidad normal", ayuda:"Lee en voz alta el texto de esta pestaña.", sin:""};
   return `<div class="escuchar${activo?" activo":""}" data-noi18n role="region" aria-label="${t.esc}">
-    ${activo ? `<button type="button" class="esc-b on" data-esc="${ESC.pausa?"seguir":"pausa"}"><span aria-hidden="true">${ESC.pausa?"▶️":"⏸️"}</span> ${ESC.pausa?t.seg:t.pau}</button><button type="button" class="esc-b" data-esc="parar"><span aria-hidden="true">⏹️</span> ${t.par}</button>`
+    ${activo ? (()=>{ const sal = ESC.marcas && ESC.marcas.length>1;
+        let k=0; if(sal) for(let j=0;j<ESC.marcas.length;j++) if(ESC.marcas[j]<=ESC.i) k=j;
+        const pau = `<button type="button" class="esc-b on" data-esc="${ESC.pausa?"seguir":"pausa"}"><span aria-hidden="true">${ESC.pausa?"▶️":"⏸️"}</span> ${ESC.pausa?t.seg:t.pau}</button>`;
+        const par = `<button type="button" class="esc-b" data-esc="parar"><span aria-hidden="true">⏹️</span> ${t.par}</button>`;
+        if(!sal) return pau + par;
+        return `<span class="esc-cuenta">${gl?"Aviso":"Aviso"} ${k+1} ${gl?"de":"de"} ${ESC.marcas.length}</span><div class="esc-fila3"><button type="button" class="esc-b esc-salto" data-esc="ant" aria-label="${gl?"Aviso anterior":"Aviso anterior"}"><span aria-hidden="true">⏮</span> ${gl?"Anterior":"Anterior"}</button>${pau}<button type="button" class="esc-b esc-salto" data-esc="sig" aria-label="${gl?"Seguinte aviso":"Siguiente aviso"}">${gl?"Seguinte":"Siguiente"} <span aria-hidden="true">⏭</span></button></div>` + par; })()
              : `<button type="button" class="esc-b" data-esc="leer"><span class="esc-ico" aria-hidden="true">🔊</span> ${t.esc}</button>`}
     <button type="button" class="esc-v" data-esc="vel" aria-pressed="${ESC.vel<1}">🐢 ${ESC.vel<1?t.nor:t.len}</button>
     <span class="esc-ayuda">${t.ayuda}${sinGl?` ${t.sin}`:""}</span>${escAviso(gl)}</div>`;
@@ -2959,10 +2964,13 @@ function escMarcar(el){ document.querySelectorAll(".esc-leyendo").forEach(e=>e.c
 // Lectura grabada (Marta, 1-ene-2027: voz 4 castellano, voz 10 Brais en galego). Cada trozo tiene su audio cifrado en audio-c/<idioma>/<hash>.mp3.enc;
 // si un trozo no tiene audio (un aviso nuevo, por ejemplo) se lee con la voz del móvil.
 let ESC_IDX = null;
-function escIndice(){ if(!ESC_IDX) ESC_IDX = fetch("audio-c/indice.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(d=>({es:new Set(d.es||[]), gl:new Set(d.gl||[])})).catch(()=>{ ESC_IDX=null; return {es:new Set(),gl:new Set()}; }); return ESC_IDX; }
+function escIndice(){ if(!ESC_IDX) ESC_IDX = fetch("audio-c/indice.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(d=>({es:new Set([...(d.es||[]),...(d.nes||[]).map(k=>"n-"+k)]), gl:new Set([...(d.gl||[]),...(d.ngl||[]).map(k=>"n-"+k)]), campana:!!d.campana})).catch(()=>{ ESC_IDX=null; return {es:new Set(),gl:new Set(),campana:false}; }); return ESC_IDX; }
 function escHash(s){ let h=0x811c9dc5; for(const b of new TextEncoder().encode(s)){ h^=b; h=Math.imul(h,0x01000193)>>>0; } return h.toString(16).padStart(8,"0"); }
 const ESC_SIL = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABAAAAlgAenp6enp6enp6enp6enp6enp6enp6enp6pqampqampqampqampqampqampqampqamptPT09PT09PT09PT09PT09PT09PT09PT09P/////////////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCcQAAAAAAAAJY+/rsqgAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
 function escAudio(){ if(!ESC.audio){ ESC.audio = new Audio(); ESC.audio.preload="auto"; } return ESC.audio; }
+async function escUrlEsp(lang, esp){ const idx = await escIndice(); if(!window.audioCifrado) return null;
+  if(esp==="campana") return idx.campana ? window.audioCifrado("audio-c/campana.mp3") : null;
+  return idx[lang].has("n-"+esp) ? window.audioCifrado("audio-c/"+lang+"/n-"+esp+".mp3") : null; }
 async function escUrl(lang, tx){ const idx = await escIndice(), h = escHash(lang+"|"+tx); if(!idx[lang].has(h) || !window.audioCifrado) return null; return window.audioCifrado("audio-c/"+lang+"/"+h+".mp3"); }
 async function escSiguiente(){
   if(!ESC.on || ESC.pausa) return;
@@ -2970,8 +2978,8 @@ async function escSiguiente(){
   const gen = ESC.gen, tr = ESC.trozos[ESC.i], lang = IDIOMA==="gl" ? "gl" : "es";
   // si la pestaña se ha vuelto a pintar (se refresca sola), buscar el mismo texto en la página nueva
   let el = tr.el; if(!el.isConnected){ const n=escTrozos().find(x=>x.tx===tr.tx); if(n){ el=n.el; tr.el=el; } }
-  escMarcar(el);
-  const url = await escUrl(lang, tr.tx);
+  escMarcar(el); if(tr.esp==="campana") escPintar(); // «Aviso k de N» al día
+  const url = tr.esp ? await escUrlEsp(lang, tr.esp) : await escUrl(lang, tr.tx);
   if(gen!==ESC.gen || !ESC.on) return;
   if(url){
     const a = escAudio(); ESC.modo="audio";
@@ -2979,9 +2987,10 @@ async function escSiguiente(){
     a.onerror = ()=>{ if(gen!==ESC.gen) return; ESC.i++; escSiguiente(); };
     a.src = url; a.playbackRate = ESC.vel; ESC.sono = true;
     a.play().catch(()=>{ if(gen===ESC.gen){ ESC.i++; escSiguiente(); } });
-    const sig = ESC.trozos[ESC.i+1]; if(sig) escUrl(lang, sig.tx); // se prepara el siguiente
+    const sig = ESC.trozos[ESC.i+1]; if(sig) (sig.esp ? escUrlEsp(lang, sig.esp) : escUrl(lang, sig.tx)); // se prepara el siguiente
     return;
   }
+  if(tr.esp){ ESC.i++; escSiguiente(); return; } // número o campanita sin grabar: se salta
   // Marta (1-ene 11:10): solo las voces elegidas (4 y 10). Lo que aún no está grabado se salta; la voz del móvil solo si no hay nada grabado en toda la pestaña.
   if(ESC.sono || ESC.hayGrabado || !("speechSynthesis" in window)){ ESC.i++; escSiguiente(); return; }
   ESC.modo="voz";
@@ -2993,16 +3002,37 @@ async function escSiguiente(){
   ESC.u = u; speechSynthesis.speak(u);
 }
 function escCortar(){ ESC.gen=(ESC.gen||0)+1; if(ESC.audio){ ESC.audio.onended=null; ESC.audio.pause(); } if(window.speechSynthesis) speechSynthesis.cancel(); }
+// Avisos (Marta, 1-ene 12:16): «Hay N avisos», campanita y «Aviso número N» antes de cada uno; Anterior / Siguiente para saltar
+function escPlanAvisos(){
+  const cs = escCards().filter(c=>{ const d=c.closest("details"); return !(d && !d.open); });
+  const todo = escTrozos(); if(!cs.length) return {tz:todo, marcas:null};
+  const dentro = t => cs.some(c=>c.contains(t.el));
+  const antes = todo.filter(t=>!dentro(t) && (t.el.compareDocumentPosition(cs[0]) & Node.DOCUMENT_POSITION_FOLLOWING));
+  const despues = todo.filter(t=>!dentro(t) && !antes.includes(t));
+  const tz = [...antes, {el:cs[0], esp:"hay-"+cs.length}], marcas = [];
+  cs.forEach((c,k)=>{ marcas.push(tz.length); tz.push({el:c, esp:"campana"}, {el:c, esp:"aviso-"+(k+1)}, ...escTrozos(c)); });
+  return {tz:[...tz, ...despues], marcas};
+}
+function escSaltar(d){
+  const m = ESC.marcas; if(!m || !ESC.on) return;
+  let k = 0; for(let j=0;j<m.length;j++) if(m[j] <= ESC.i) k = j;
+  if(d < 0 && ESC.i - m[k] > 3) d = 0; // si ya va por la mitad del aviso, «Anterior» vuelve a su principio
+  const n = Math.max(0, Math.min(m.length-1, k + d));
+  escCortar(); ESC.i = m[n]; ESC.pausa = false; escPintar(); escSiguiente();
+}
 function escLeer(card){
   const a = escAudio(); a.src = ESC_SIL; a.play().catch(()=>{}); // desbloquea el sonido en iPhone (tiene que ser en el mismo toque)
   ESC.aviso=null; escCortar(); ESC.hablo=false; ESC.sono=false; ESC.hayGrabado=false;
   ESC.card = card!=null ? card : null;
-  ESC.trozos = escTrozos(card!=null ? escCards()[card] : null); ESC.i = 0; ESC.on = true; ESC.pausa = false; ESC.tab = S.tab;
-  { const l = IDIOMA==="gl" ? "gl" : "es", tz = ESC.trozos; escIndice().then(idx=>{ if(ESC.trozos===tz) ESC.hayGrabado = tz.some(t=>idx[l].has(escHash(l+"|"+t.tx))); }); }
+  ESC.marcas = null;
+  if(card==null && S.tab==="avisos"){ const pl = escPlanAvisos(); ESC.trozos = pl.tz; ESC.marcas = pl.marcas; }
+  else ESC.trozos = escTrozos(card!=null ? escCards()[card] : null);
+  ESC.i = 0; ESC.on = true; ESC.pausa = false; ESC.tab = S.tab;
+  { const l = IDIOMA==="gl" ? "gl" : "es", tz = ESC.trozos; escIndice().then(idx=>{ if(ESC.trozos===tz) ESC.hayGrabado = tz.some(t=>!t.esp && idx[l].has(escHash(l+"|"+t.tx))); }); }
   escPintar(); escSiguiente();
 }
 function escParar(){
-  ESC.on = false; ESC.card = null; ESC.pausa = false; escCortar();
+  ESC.marcas = null; ESC.on = false; ESC.card = null; ESC.pausa = false; escCortar();
   escMarcar(null); escPintar();
 }
 function escPintar(){ const b=document.querySelector("#main .escuchar"); if(b){ const w=document.createElement("div"); w.innerHTML=escBarra(); b.replaceWith(w.firstElementChild); } escPills(); }
@@ -3010,6 +3040,8 @@ document.addEventListener("click", e=>{
   const b = e.target.closest("[data-esc]"); if(!b) return;
   const a = b.dataset.esc;
   if(a==="leer") escLeer();
+  else if(a==="ant") escSaltar(-1);
+  else if(a==="sig") escSaltar(1);
   else if(a==="card"){ const n=+b.dataset.card; if(ESC.on && ESC.card===n) escParar(); else escLeer(n); }
   else if(a==="parar") escParar();
   else if(a==="pausa"){ ESC.pausa=true; if(ESC.modo==="audio" && ESC.audio) ESC.audio.pause(); else escCortar(); escPintar(); } // la voz del móvil no se puede pausar en Android: se corta y se sigue desde la misma frase
@@ -3018,6 +3050,13 @@ document.addEventListener("click", e=>{
 });
 { const css=document.createElement("style");
   css.textContent=`.esc-aviso{flex-basis:100%;padding:10px 12px;border-radius:10px;background:var(--amber-soft);color:var(--ink);font-size:.95rem;line-height:1.45}
+  .escuchar.activo .esc-b{padding:10px 13px}
+  .esc-cuenta{flex-basis:100%;text-align:center;font-weight:700;color:var(--green);font-size:.95rem}
+  .esc-fila3{flex-basis:100%;display:flex;justify-content:center;gap:8px}
+  .esc-fila3 .esc-b{padding:10px 11px;font-size:.95rem}
+  .esc-fila3 .esc-salto{color:var(--green);border:1.5px solid var(--green)}
+  .esc-fila3 .esc-b.on{background:var(--amber);color:#fff;border:0}
+  .esc-b.esc-salto{background:var(--surface);color:var(--green);border:1.5px solid var(--green)}
   .esc-pill{display:inline-flex;align-items:center;gap:7px;margin:0;border:1.5px solid var(--green);border-radius:999px;padding:7px 14px 7px 10px;min-height:40px;background:var(--green-soft);color:var(--green);font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;vertical-align:middle}
   .esc-pill .esc-svg{width:20px;height:20px;flex:none}
   .esc-pill.on{background:var(--amber);border-color:var(--amber);color:#fff}
