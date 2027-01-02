@@ -3021,22 +3021,42 @@ function escMarcar(el){ document.querySelectorAll(".esc-leyendo").forEach(e=>e.c
 // Lectura grabada (Marta, 1-ene-2027: voz 4 castellano, voz 10 Brais en galego). Cada trozo tiene su audio cifrado en audio-c/<idioma>/<hash>.mp3.enc;
 // si un trozo no tiene audio (un aviso nuevo, por ejemplo) se lee con la voz del móvil.
 let ESC_IDX = null;
-function escIndice(){ if(!ESC_IDX) ESC_IDX = fetch("audio-c/indice.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(d=>({es:new Set([...(d.es||[]),...(d.nes||[]).map(k=>"n-"+k)]), gl:new Set([...(d.gl||[]),...(d.ngl||[]).map(k=>"n-"+k)]), campana:!!d.campana})).catch(()=>{ ESC_IDX=null; return {es:new Set(),gl:new Set(),campana:false}; }); return ESC_IDX; }
+function escIndice(){ if(!ESC_IDX) ESC_IDX = fetch("audio-c/indice.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(d=>({es:new Set([...(d.es||[]),...(d.nes||[]).map(k=>"n-"+k)]), gl:new Set([...(d.gl||[]),...(d.ngl||[]).map(k=>"n-"+k)]), campana:!!d.campana, docs:d.docs||{}})).catch(()=>{ ESC_IDX=null; return {es:new Set(),gl:new Set(),campana:false,docs:{}}; }); return ESC_IDX; }
 function escHash(s){ let h=0x811c9dc5; for(const b of new TextEncoder().encode(s)){ h^=b; h=Math.imul(h,0x01000193)>>>0; } return h.toString(16).padStart(8,"0"); }
 const ESC_SIL = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABAAAAlgAenp6enp6enp6enp6enp6enp6enp6enp6pqampqampqampqampqampqampqampqamptPT09PT09PT09PT09PT09PT09PT09PT09P/////////////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCcQAAAAAAAAJY+/rsqgAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
 function escAudio(){ if(!ESC.audio){ ESC.audio = new Audio(); ESC.audio.preload="auto"; } return ESC.audio; }
 async function escUrlEsp(lang, esp){ const idx = await escIndice(); if(!window.audioCifrado) return null;
   if(esp==="campana") return idx.campana ? window.audioCifrado("audio-c/campana.mp3") : null;
   return idx[lang].has("n-"+esp) ? window.audioCifrado("audio-c/"+lang+"/n-"+esp+".mp3") : null; }
+async function escUrlDoc(lang, h){ const idx = await escIndice(); if(!idx[lang].has(h) || !window.audioCifrado) return null; return window.audioCifrado("audio-c/"+lang+"/"+h+".mp3"); }
 async function escUrl(lang, tx){ const idx = await escIndice(), h = escHash(lang+"|"+tx); if(!idx[lang].has(h) || !window.audioCifrado) return null; return window.audioCifrado("audio-c/"+lang+"/"+h+".mp3"); }
+/* Documento completo (Marta, 2-ene-2027): en las tarjetas con documento grabado (Bancos de la memoria, Horas a la comunidad, cartas de Maquieira en Patrimonio),
+   después de lo que sale en pantalla se sigue leyendo el documento entero. Los audios están en audio-c/<idioma>/<hash>.mp3.enc y
+   su orden en audio-c/indice.json > docs > <id del aviso> > es|gl (solo nombres de archivo: el texto no está en la web). */
+function escConDocs(tz, idx){
+  const l = IDIOMA==="gl" ? "gl" : "es", out = [], hechos = new Set();
+  // cada botón de documento de la tarjeta: los avisos con data-lee (id del aviso) y las cartas de Patrimonio (data-pdfpatri, sin -castellano/-galego)
+  const docsDe = el => { const c = el && el.closest && el.closest(".card"); if(!c) return null;
+    const ds = [...c.querySelectorAll("a[data-lee],a[data-pdfpatri]")].map(a=>({a, id: a.dataset.lee || a.dataset.pdfpatri.replace(/^docs\//,"").replace(/-(castellano|galego)\.pdf$/,"")}))
+      .filter(d=>idx.docs[d.id] && idx.docs[d.id][l] && idx.docs[d.id][l].length);
+    return ds.length ? {c, ds} : null; };
+  tz.forEach((t,k)=>{
+    out.push(t);
+    const d = docsDe(t.el); if(!d || hechos.has(d.c)) return;
+    const sig = tz[k+1], mismo = sig && sig.el && d.c.contains(sig.el);
+    if(mismo) return; // todavía quedan trozos de esta tarjeta
+    hechos.add(d.c); d.ds.forEach(x=>{ if(hechos.has(x.id)) return; hechos.add(x.id); idx.docs[x.id][l].forEach(h=>out.push({el:x.a, doc:h, id:x.id})); });
+  });
+  return out;
+}
 async function escSiguiente(){
   if(!ESC.on || ESC.pausa) return;
   if(ESC.i >= ESC.trozos.length){ escParar(); return; }
   const gen = ESC.gen, tr = ESC.trozos[ESC.i], lang = IDIOMA==="gl" ? "gl" : "es";
   // si la pestaña se ha vuelto a pintar (se refresca sola), buscar el mismo texto en la página nueva
-  let el = tr.el; if(!el.isConnected){ const n=escTrozos().find(x=>x.tx===tr.tx); if(n){ el=n.el; tr.el=el; } }
+  let el = tr.el; if(!el.isConnected){ const n = tr.doc ? {el:document.querySelector(`#main a[data-lee="${tr.id}"]`) || [...document.querySelectorAll("#main a[data-pdfpatri]")].find(a=>a.dataset.pdfpatri.includes(tr.id+"-"))} : escTrozos().find(x=>x.tx===tr.tx); if(n && n.el){ el=n.el; tr.el=el; } }
   escMarcar(el); if(tr.esp==="campana") escPintar(); // «Aviso k de N» al día
-  const url = tr.esp ? await escUrlEsp(lang, tr.esp) : await escUrl(lang, tr.tx);
+  const url = tr.doc ? await escUrlDoc(lang, tr.doc) : tr.esp ? await escUrlEsp(lang, tr.esp) : await escUrl(lang, tr.tx);
   if(gen!==ESC.gen || !ESC.on) return;
   if(url){
     const a = escAudio(); ESC.modo="audio";
@@ -3044,10 +3064,10 @@ async function escSiguiente(){
     a.onerror = ()=>{ if(gen!==ESC.gen) return; ESC.i++; escSiguiente(); };
     a.src = url; a.playbackRate = ESC.vel; ESC.sono = true;
     a.play().catch(()=>{ if(gen===ESC.gen){ ESC.i++; escSiguiente(); } });
-    const sig = ESC.trozos[ESC.i+1]; if(sig) (sig.esp ? escUrlEsp(lang, sig.esp) : escUrl(lang, sig.tx)); // se prepara el siguiente
+    const sig = ESC.trozos[ESC.i+1]; if(sig) (sig.doc ? escUrlDoc(lang, sig.doc) : sig.esp ? escUrlEsp(lang, sig.esp) : escUrl(lang, sig.tx)); // se prepara el siguiente
     return;
   }
-  if(tr.esp){ ESC.i++; escSiguiente(); return; } // número o campanita sin grabar: se salta
+  if(tr.esp || tr.doc){ ESC.i++; escSiguiente(); return; } // número, campanita o trozo de documento sin grabar: se salta
   // Marta (1-ene 11:10): solo las voces elegidas (4 y 10). Lo que aún no está grabado se salta; la voz del móvil solo si no hay nada grabado en toda la pestaña.
   if(ESC.sono || ESC.hayGrabado || !("speechSynthesis" in window)){ ESC.i++; escSiguiente(); return; }
   ESC.modo="voz";
@@ -3085,8 +3105,15 @@ function escLeer(card){
   if(card==null && S.tab==="avisos"){ const pl = escPlanAvisos(); ESC.trozos = pl.tz; ESC.marcas = pl.marcas; }
   else ESC.trozos = escTrozos(card!=null ? escCards()[card] : null);
   ESC.i = 0; ESC.on = true; ESC.pausa = false; ESC.tab = S.tab;
-  { const l = IDIOMA==="gl" ? "gl" : "es", tz = ESC.trozos; escIndice().then(idx=>{ if(ESC.trozos===tz) ESC.hayGrabado = tz.some(t=>!t.esp && idx[l].has(escHash(l+"|"+t.tx))); }); }
-  escPintar(); escSiguiente();
+  const gen = ESC.gen;
+  escPintar();
+  escIndice().then(idx=>{
+    if(gen!==ESC.gen || !ESC.on) return;
+    const l = IDIOMA==="gl" ? "gl" : "es";
+    if(!ESC.marcas) ESC.trozos = escConDocs(ESC.trozos, idx);
+    ESC.hayGrabado = ESC.trozos.some(t=>t.doc || (!t.esp && idx[l].has(escHash(l+"|"+t.tx))));
+    escSiguiente();
+  });
 }
 function escParar(){
   ESC.marcas = null; ESC.on = false; ESC.card = null; ESC.pausa = false; escCortar();
