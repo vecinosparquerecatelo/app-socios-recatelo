@@ -2890,16 +2890,14 @@ function escBarra(){
   const gl = IDIOMA==="gl", activo = ESC.on && ESC.tab===S.tab, sinGl = false;
   const t = gl ? {esc:"Escoitar esta páxina", pau:"Pausa", seg:"Seguir", par:"Parar", len:"Máis amodo", nor:"Velocidade normal", ayuda:"Le en voz alta o texto desta pestana.", sin:"Este móbil non ten voz en galego: lerase coa voz castelá."}
                  : {esc:"Escuchar esta página", pau:"Pausa", seg:"Seguir", par:"Parar", len:"Más despacio", nor:"Velocidad normal", ayuda:"Lee en voz alta el texto de esta pestaña.", sin:""};
-  return `<div class="escuchar${activo?" activo":""}" data-noi18n role="region" aria-label="${t.esc}">
-    ${activo ? (()=>{ const sal = ESC.marcas && ESC.marcas.length>1;
-        let k=0; if(sal) for(let j=0;j<ESC.marcas.length;j++) if(ESC.marcas[j]<=ESC.i) k=j;
-        const pau = `<button type="button" class="esc-b on" data-esc="${ESC.pausa?"seguir":"pausa"}"><span aria-hidden="true">${ESC.pausa?"▶️":"⏸️"}</span> ${ESC.pausa?t.seg:t.pau}</button>`;
-        const par = `<button type="button" class="esc-b" data-esc="parar"><span aria-hidden="true">⏹️</span> ${t.par}</button>`;
-        if(!sal) return pau + par;
-        return `<span class="esc-cuenta">${gl?"Aviso":"Aviso"} ${k+1} ${gl?"de":"de"} ${ESC.marcas.length}</span><div class="esc-fila3"><button type="button" class="esc-b esc-salto" data-esc="ant" aria-label="${gl?"Aviso anterior":"Aviso anterior"}"><span aria-hidden="true">⏮</span> ${gl?"Anterior":"Anterior"}</button>${pau}<button type="button" class="esc-b esc-salto" data-esc="sig" aria-label="${gl?"Seguinte aviso":"Siguiente aviso"}">${gl?"Seguinte":"Siguiente"} <span aria-hidden="true">⏭</span></button></div>` + par; })()
-             : `<button type="button" class="esc-b" data-esc="leer"><span class="esc-ico" aria-hidden="true">🔊</span> ${t.esc}</button>`}
-    <button type="button" class="esc-v" data-esc="vel" aria-pressed="${ESC.vel<1}">🐢 ${ESC.vel<1?t.nor:t.len}</button>
-    <span class="esc-ayuda">${t.ayuda}${sinGl?` ${t.sin}`:""}</span>${escAviso(gl)}</div>`;
+  // Marta (2-ene-2027): más sencillo. Sin caja ni explicación arriba: si cada tarjeta ya tiene su «Audio de lectura», aquí no sale nada.
+  // Mientras lee, abajo solo Pausa y Parar.
+  if(activo) return `<div class="escuchar activo" data-noi18n role="region" aria-label="${t.esc}">
+    <button type="button" class="esc-b on" data-esc="${ESC.pausa?"seguir":"pausa"}"><span aria-hidden="true">${ESC.pausa?"▶️":"⏸️"}</span> ${ESC.pausa?t.seg:t.pau}</button>
+    <button type="button" class="esc-b" data-esc="parar"><span aria-hidden="true">⏹️</span> ${t.par}</button>${escAviso(gl)}</div>`;
+  const nom = ESC_NOMBRE[gl?"gl":"es"];
+  return `<div class="escuchar esc-reposo${ESC.aviso?" con-aviso":""}" data-noi18n role="region" aria-label="${t.esc}">
+    <button type="button" class="esc-pill" data-esc="leer" aria-label="${nom}: ${gl?"escoitar esta páxina":"escuchar esta página"}">${ESC_ICO}<span>${nom}</span></button>${escAviso(gl)}</div>`;
 }
 // Cuando el navegador no puede hablar (navegadores dentro de otras apps, algunos Xiaomi) se explica y se ofrece abrir en Chrome
 function escAviso(gl){
@@ -2947,7 +2945,7 @@ const ESC_NOMBRE = {es:"Audio de lectura", gl:"Audio de lectura"};
 const ESC_ICO = `<svg class="esc-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="o1" d="M16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="o2" d="M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 function escCards(){ return [...document.querySelectorAll("#main .card")].filter(c=>!c.closest("form") && (c.innerText||"").replace(/\s+/g," ").length>80); }
 function escPills(){
-  document.querySelectorAll("#main .esc-pill").forEach(x=>x.remove());
+  document.querySelectorAll("#main .esc-pill[data-esc=card]").forEach(x=>x.remove());
   if(!escPermitido() || S.tab==="telefonos") return;
   const gl = IDIOMA==="gl", nom = ESC_NOMBRE[gl?"gl":"es"];
   escCards().forEach((c,i)=>{
@@ -2957,8 +2955,11 @@ function escPills(){
     b.innerHTML = ESC_ICO + `<span>${activo?(gl?"Parar":"Parar"):nom}</span>`;
     const leer = [...c.querySelectorAll("a,button")].find(x=>!x.classList.contains("esc-pill") && /^\W*(Leer|Ler)\b/i.test((x.textContent||"").trim()));
     if(leer){ let f=leer.parentElement; if(!f.classList.contains("esc-fila")){ f=document.createElement("div"); f.className="esc-fila"; leer.before(f); f.appendChild(leer); } f.appendChild(b); }
+    else if(c.querySelector(":scope > .meta")){ const m=c.querySelector(":scope > .meta"); m.classList.add("esc-meta"); m.appendChild(b); }
     else { const w=document.createElement("div"); w.className="esc-pie"; w.appendChild(b); const t=c.querySelector("h2,h3,h4"); if(t) t.after(w); else c.appendChild(w); }
   });
+  const top = document.querySelector("#main .escuchar.esc-reposo");
+  if(top) top.hidden = !!document.querySelector("#main .esc-pill[data-esc=card]") && !ESC.aviso;
 }
 function escMarcar(el){ document.querySelectorAll(".esc-leyendo").forEach(e=>e.classList.remove("esc-leyendo")); if(el && el.isConnected){ el.classList.add("esc-leyendo"); el.scrollIntoView({block:"center",behavior:"smooth"}); } }
 // Lectura grabada (Marta, 1-ene-2027: voz 4 castellano, voz 10 Brais en galego). Cada trozo tiene su audio cifrado en audio-c/<idioma>/<hash>.mp3.enc;
@@ -3057,14 +3058,16 @@ document.addEventListener("click", e=>{
   .esc-fila3 .esc-salto{color:var(--green);border:1.5px solid var(--green)}
   .esc-fila3 .esc-b.on{background:var(--amber);color:#fff;border:0}
   .esc-b.esc-salto{background:var(--surface);color:var(--green);border:1.5px solid var(--green)}
-  .esc-pill{display:inline-flex;align-items:center;gap:7px;margin:0;border:1.5px solid var(--green);border-radius:999px;padding:7px 14px 7px 10px;min-height:40px;background:var(--green-soft);color:var(--green);font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;vertical-align:middle}
-  .esc-pill .esc-svg{width:20px;height:20px;flex:none}
+  .esc-pill{display:inline-flex;align-items:center;gap:6px;margin:0;border:1px solid var(--green);border-radius:999px;padding:4px 12px 4px 8px;min-height:34px;background:transparent;color:var(--green);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;vertical-align:middle}
+  .esc-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.esc-meta .esc-pill{margin-left:auto}
+  .escuchar.esc-reposo{display:block;margin:0 0 12px;padding:0;border:0;background:none}.escuchar.esc-reposo[hidden]{display:none}
+  .esc-pill .esc-svg{width:17px;height:17px;flex:none}
   .esc-pill.on{background:var(--amber);border-color:var(--amber);color:#fff}
   .esc-pill.on .o1{animation:escOnda 1s infinite}.esc-pill.on .o2{animation:escOnda 1s .25s infinite}
   @keyframes escOnda{0%,100%{opacity:.25}50%{opacity:1}}
   @media (prefers-reduced-motion:reduce){.esc-pill.on .o1,.esc-pill.on .o2{animation:none}}
   .esc-fila{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-  .esc-pie{margin:2px 0 10px}
+  .esc-pie{margin:0 0 8px}
   .esc-chrome{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:999px;background:var(--green);color:#fff;font-weight:700;text-decoration:none}`;
   document.head.appendChild(css); }
 if("speechSynthesis" in window){
