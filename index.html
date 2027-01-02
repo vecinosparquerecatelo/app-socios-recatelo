@@ -2539,7 +2539,7 @@ const VIEWS = {
   patrimonio(){
     // 2-ene-2027 Marta: cartas a la Alcaldesa y a Urbanismo (15-dic) en PDF, cifradas en docs-c/
     const h=document.getElementById(GLX()?"tpl-patri-gl":"tpl-patri-es").innerHTML;
-    return h.replace(/data-pdfpatri="([^"]+)" href="#"/g,(m,d)=>`href="${esc(docHref(d))}"`);
+    return h.replace(/data-pdfpatri="([^"]+)" href="#"/g,(m,d)=>`data-pdfpatri="${d}" href="${esc(docHref(d))}"`);
   },
   arboles(){
     const ley=(t,quien,txt,url,btn)=>`<article class="card"><h3>${t}</h3><p class="meta" style="margin:2px 0 8px">${quien}</p><p class="body">${txt}</p><div style="margin-top:10px"><a class="btn ghost small" href="${url}" target="_blank" rel="noopener">${btn}</a></div></article>`;
